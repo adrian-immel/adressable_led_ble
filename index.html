@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 LED Controller</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .status.disconnected {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+        }
+
+        .status.connected {
+            background: linear-gradient(45deg, #00d2d3, #54a0ff);
+            color: white;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(248, 249, 250, 0.8);
+            border-radius: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .control-group h3 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1.2rem;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .connect-btn {
+            background: linear-gradient(45deg, #00d2d3, #54a0ff);
+            width: 100%;
+            margin-bottom: 20px;
+            font-size: 16px;
+            padding: 15px;
+        }
+
+        .power-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .on-btn {
+            background: linear-gradient(45deg, #00d2d3, #54a0ff);
+        }
+
+        .off-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+        }
+
+        .slider-container {
+            margin: 15px 0;
+        }
+
+        .slider-container label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+            margin-bottom: 10px;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .color-picker {
+            width: 100%;
+            height: 50px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            background: none;
+        }
+
+        .mode-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+        }
+
+        .mode-btn {
+            min-width: auto;
+            padding: 10px;
+            font-size: 12px;
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(45deg, #00d2d3, #54a0ff);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0, 210, 211, 0.3);
+        }
+
+        .value-display {
+            text-align: center;
+            font-weight: bold;
+            color: #667eea;
+            font-size: 14px;
+        }
+
+        .log {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            border: 1px solid #e9ecef;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+
+        .log-entry.error {
+            color: #e74c3c;
+        }
+
+        .log-entry.success {
+            color: #27ae60;
+        }
+
+        .log-entry.info {
+            color: #3498db;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                min-width: auto;
+            }
+
+            .power-buttons {
+                grid-template-columns: 1fr;
+            }
+
+            .mode-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container fade-in">
+        <h1>🌈 ESP32 LED Controller</h1>
+        
+        <div id="status" class="status disconnected">
+            Disconnected - Click Connect to start
+        </div>
+
+        <button id="connectBtn" class="connect-btn">
+            🔗 Connect to ESP32
+        </button>
+
+        <div class="control-group">
+            <h3>⚡ Power Control</h3>
+            <div class="power-buttons">
+                <button id="onBtn" class="on-btn" disabled>🟢 Turn ON</button>
+                <button id="offBtn" class="off-btn" disabled>🔴 Turn OFF</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3>🎨 Color Control</h3>
+            <input type="color" id="colorPicker" class="color-picker" value="#ff0000" disabled>
+            <div class="button-group">
+                <button id="redBtn" disabled>🔴 Red</button>
+                <button id="greenBtn" disabled>🟢 Green</button>
+                <button id="blueBtn" disabled>🔵 Blue</button>
+                <button id="whiteBtn" disabled>⚪ White</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3>💡 Brightness</h3>
+            <div class="slider-container">
+                <label for="brightnessSlider">Brightness: <span id="brightnessValue">50</span></label>
+                <input type="range" id="brightnessSlider" class="slider" min="0" max="255" value="50" disabled>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3>⚡ Animation Speed</h3>
+            <div class="slider-container">
+                <label for="speedSlider">Speed: <span id="speedValue">50</span></label>
+                <input type="range" id="speedSlider" class="slider" min="1" max="100" value="50" disabled>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3>🎭 Animation Modes</h3>
+            <div class="mode-grid">
+                <button class="mode-btn active" data-mode="0" disabled>Static</button>
+                <button class="mode-btn" data-mode="1" disabled>Rainbow</button>
+                <button class="mode-btn" data-mode="2" disabled>Fade</button>
+                <button class="mode-btn" data-mode="3" disabled>Chase</button>
+                <button class="mode-btn" data-mode="4" disabled>Strobe</button>
+                <button class="mode-btn" data-mode="5" disabled>Theater</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3>🛠️ Utilities</h3>
+            <div class="button-group">
+                <button id="clearBtn" disabled>🧹 Clear</button>
+                <button id="statusBtn" disabled>📊 Status</button>
+            </div>
+        </div>
+
+        <div id="log" class="log">
+            <div class="log-entry info">Ready to connect...</div>
+        </div>
+    </div>
+
+    <script>
+        class ESP32Controller {
+            constructor() {
+                this.device = null;
+                this.characteristic = null;
+                this.connected = false;
+                this.serviceUUID = '12345678-1234-1234-1234-123456789abc';
+                this.characteristicUUID = '87654321-4321-4321-4321-cba987654321';
+                this.currentMode = 0;
+                
+                this.initializeEventListeners();
+                this.updateStatus('Ready to connect...');
+            }
+
+            initializeEventListeners() {
+                // Connect button
+                document.getElementById('connectBtn').addEventListener('click', () => this.connect());
+                
+                // Power buttons
+                document.getElementById('onBtn').addEventListener('click', () => this.sendCommand('ON'));
+                document.getElementById('offBtn').addEventListener('click', () => this.sendCommand('OFF'));
+                
+                // Color controls
+                document.getElementById('colorPicker').addEventListener('change', (e) => this.setColor(e.target.value));
+                document.getElementById('redBtn').addEventListener('click', () => this.setColorRGB(255, 0, 0));
+                document.getElementById('greenBtn').addEventListener('click', () => this.setColorRGB(0, 255, 0));
+                document.getElementById('blueBtn').addEventListener('click', () => this.setColorRGB(0, 0, 255));
+                document.getElementById('whiteBtn').addEventListener('click', () => this.setColorRGB(255, 255, 255));
+                
+                // Sliders
+                document.getElementById('brightnessSlider').addEventListener('input', (e) => {
+                    document.getElementById('brightnessValue').textContent = e.target.value;
+                    this.setBrightness(e.target.value);
+                });
+                
+                document.getElementById('speedSlider').addEventListener('input', (e) => {
+                    document.getElementById('speedValue').textContent = e.target.value;
+                    this.setSpeed(e.target.value);
+                });
+                
+                // Mode buttons
+                document.querySelectorAll('.mode-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const mode = e.target.dataset.mode;
+                        this.setMode(mode);
+                        this.updateModeButtons(mode);
+                    });
+                });
+                
+                // Utility buttons
+                document.getElementById('clearBtn').addEventListener('click', () => this.sendCommand('CLEAR'));
+                document.getElementById('statusBtn').addEventListener('click', () => this.sendCommand('STATUS'));
+            }
+
+            async connect() {
+                try {
+                    this.log('Requesting Bluetooth Device...', 'info');
+                    
+                    this.device = await navigator.bluetooth.requestDevice({
+                        filters: [{ name: 'ESP32-LED-Controller' }],
+                        optionalServices: [this.serviceUUID]
+                    });
+
+                    this.log(`Connecting to ${this.device.name}...`, 'info');
+                    
+                    const server = await this.device.gatt.connect();
+                    const service = await server.getPrimaryService(this.serviceUUID);
+                    this.characteristic = await service.getCharacteristic(this.characteristicUUID);
+                    
+                    // Enable notifications
+                    await this.characteristic.startNotifications();
+                    this.characteristic.addEventListener('characteristicvaluechanged', (event) => {
+                        const value = new TextDecoder().decode(event.target.value);
+                        this.log(`Received: ${value}`, 'success');
+                        this.parseStatus(value);
+                    });
+                    
+                    this.connected = true;
+                    this.updateConnectionState();
+                    this.log('Successfully connected!', 'success');
+                    
+                    // Get initial status
+                    setTimeout(() => this.sendCommand('STATUS'), 1000);
+                    
+                } catch (error) {
+                    this.log(`Connection failed: ${error.message}`, 'error');
+                    console.error('Connection failed:', error);
+                }
+            }
+
+            async sendCommand(command) {
+                if (!this.connected || !this.characteristic) {
+                    this.log('Not connected to device', 'error');
+                    return;
+                }
+                
+                try {
+                    const encoder = new TextEncoder();
+                    await this.characteristic.writeValue(encoder.encode(command));
+                    this.log(`Sent: ${command}`, 'info');
+                } catch (error) {
+                    this.log(`Send failed: ${error.message}`, 'error');
+                }
+            }
+
+            setColor(hexColor) {
+                const r = parseInt(hexColor.substr(1, 2), 16);
+                const g = parseInt(hexColor.substr(3, 2), 16);
+                const b = parseInt(hexColor.substr(5, 2), 16);
+                this.setColorRGB(r, g, b);
+            }
+
+            setColorRGB(r, g, b) {
+                this.sendCommand(`COLOR:${r},${g},${b}`);
+            }
+
+            setBrightness(value) {
+                this.sendCommand(`BRIGHTNESS:${value}`);
+            }
+
+            setSpeed(value) {
+                this.sendCommand(`SPEED:${value}`);
+            }
+
+            setMode(mode) {
+                this.currentMode = parseInt(mode);
+                this.sendCommand(`MODE:${mode}`);
+            }
+
+            updateModeButtons(activeMode) {
+                document.querySelectorAll('.mode-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                    if (btn.dataset.mode === activeMode) {
+                        btn.classList.add('active');
+                    }
+                });
+            }
+
+            parseStatus(statusString) {
+                // Parse status like: "MODE:1,BRIGHTNESS:100,SPEED:50,STATE:ON,COLOR:255,0,0"
+                const parts = statusString.split(',');
+                parts.forEach(part => {
+                    const [key, ...valueParts] = part.split(':');
+                    const value = valueParts.join(':');
+                    
+                    switch(key) {
+                        case 'MODE':
+                            this.currentMode = parseInt(value);
+                            this.updateModeButtons(value);
+                            break;
+                        case 'BRIGHTNESS':
+                            document.getElementById('brightnessSlider').value = value;
+                            document.getElementById('brightnessValue').textContent = value;
+                            break;
+                        case 'SPEED':
+                            document.getElementById('speedSlider').value = value;
+                            document.getElementById('speedValue').textContent = value;
+                            break;
+                        case 'COLOR':
+                            const colorValues = value.split(',');
+                            if (colorValues.length >= 3) {
+                                const r = parseInt(colorValues[0]).toString(16).padStart(2, '0');
+                                const g = parseInt(colorValues[1]).toString(16).padStart(2, '0');
+                                const b = parseInt(colorValues[2]).toString(16).padStart(2, '0');
+                                document.getElementById('colorPicker').value = `#${r}${g}${b}`;
+                            }
+                            break;
+                    }
+                });
+            }
+
+            updateConnectionState() {
+                const statusElement = document.getElementById('status');
+                const connectBtn = document.getElementById('connectBtn');
+                const controls = document.querySelectorAll('button:not(#connectBtn), input');
+                
+                if (this.connected) {
+                    statusElement.className = 'status connected pulse';
+                    statusElement.textContent = `Connected to ${this.device ? this.device.name : 'ESP32'}`;
+                    connectBtn.textContent = '🔗 Connected';
+                    connectBtn.disabled = true;
+                    
+                    controls.forEach(control => control.disabled = false);
+                } else {
+                    statusElement.className = 'status disconnected';
+                    statusElement.textContent = 'Disconnected - Click Connect to start';
+                    connectBtn.textContent = '🔗 Connect to ESP32';
+                    connectBtn.disabled = false;
+                    
+                    controls.forEach(control => control.disabled = true);
+                }
+            }
+
+            updateStatus(message) {
+                this.log(message, 'info');
+            }
+
+            log(message, type = 'info') {
+                const logElement = document.getElementById('log');
+                const entry = document.createElement('div');
+                entry.className = `log-entry ${type}`;
+                entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+                
+                logElement.appendChild(entry);
+                logElement.scrollTop = logElement.scrollHeight;
+                
+                // Keep only last 50 entries
+                while (logElement.children.length > 50) {
+                    logElement.removeChild(logElement.firstChild);
+                }
+            }
+        }
+
+        // Check for Web Bluetooth support
+        if ('bluetooth' in navigator) {
+            const controller = new ESP32Controller();
+        } else {
+            document.querySelector('.container').innerHTML = `
+                <h1>⚠️ Bluetooth Not Supported</h1>
+                <p style="text-align: center; color: #666; margin-top: 20px;">
+                    Your browser doesn't support Web Bluetooth API.<br>
+                    Please use Chrome, Edge, or Opera on desktop/Android.
+                </p>
+            `;
+        }
+    </script>
+</body>
+</html>
