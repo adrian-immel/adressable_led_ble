@@ -1,4 +1,3 @@
-
 #ifndef MAIN_H
 #define MAIN_H
 
@@ -36,8 +35,15 @@ enum AnimationMode {
   MODE_TWINKLE = 11,
   MODE_POLICE = 12,
   MODE_GRADIENT = 13,
-  MODE_COUNT = 14  // Total number of modes
+  MODE_PARTY_STROBE = 14,
+  MODE_DISCO = 15,
+  MODE_RAVE = 16,
+  MODE_PARTY_CHASE = 17,
+  MODE_RAINBOW_CHASE = 18,
+  MODE_GRADIENT_TWINKLE = 19,
+  MODE_COUNT = 20  // Total number of modes
 };
+
 
 // Animation parameters
 struct AnimationParams {
@@ -92,6 +98,14 @@ void animateBreathe();
 void animateTwinkle();
 void animatePolice();
 void animateGradient();
+void animatePartyStrobe();
+void animateDisco();
+void animateRave();
+void animatePartyChase();
+void animateRainbowChase();
+void animateGradientTwinkle();
+
+
 
 // Utility functions
 void clearLEDs();
@@ -101,6 +115,8 @@ void setMode(uint8_t mode);
 void setSpeed(uint8_t speed);
 void turnOn();
 void turnOff();
+CRGB getRandomPartyColor();
+CRGB wheel(uint8_t pos);
 
 // Command constants
 const char* const CMD_ON = "ON";

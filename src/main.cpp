@@ -21,6 +21,12 @@ static uint8_t fireHeat[NUM_LEDS];
 static bool policeToggle = false;
 static uint8_t waveCenter = NUM_LEDS / 2;
 static int8_t waveDirection = 1;
+static uint8_t partyColorIndex = 0;
+static CRGB partyColors[6] = {CRGB::Red, CRGB::Green, CRGB::Blue, CRGB::Yellow, CRGB::Magenta, CRGB::Cyan};
+static uint8_t discoPos = 0;
+static uint8_t rainbowChasePos = 0;
+static uint8_t gradientBase = 0;
+
 
 // BLE Server Callbacks Implementation
 void MyServerCallbacks::onConnect(BLEServer* pServer) {
@@ -156,7 +162,7 @@ void setup() {
   Serial.println("  OFF - Turn off LED strip");
   Serial.println("  COLOR:255,0,0 - Set color (R,G,B)");
   Serial.println("  BRIGHTNESS:100 - Set brightness (0-255)");
-  Serial.println("  MODE:1 - Set animation mode (0-13)");
+  Serial.println("  MODE:1 - Set animation mode (0-17)");
   Serial.println("  SPEED:50 - Set animation speed (1-100)");
   Serial.println("  CLEAR - Clear all LEDs");
   Serial.println("  STATUS - Get current status");
@@ -191,48 +197,66 @@ void runAnimation() {
     lastUpdate = currentTime;
 
     switch (animParams.mode) {
-      case MODE_STATIC:
-        animateStatic();
-        break;
-      case MODE_RAINBOW:
-        animateRainbow();
-        break;
-      case MODE_FADE:
-        animateFade();
-        break;
-      case MODE_CHASE:
-        animateChase();
-        break;
-      case MODE_STROBE:
-        animateStrobe();
-        break;
-      case MODE_THEATER:
-        animateTheater();
-        break;
-      case MODE_FIRE:
-        animateFire();
-        break;
-      case MODE_WAVE:
-        animateWave();
-        break;
-      case MODE_SPARKLE:
-        animateSparkle();
-        break;
-      case MODE_COMET:
-        animateComet();
-        break;
-      case MODE_BREATHE:
-        animateBreathe();
-        break;
-      case MODE_TWINKLE:
-        animateTwinkle();
-        break;
-      case MODE_POLICE:
-        animatePolice();
-        break;
-      case MODE_GRADIENT:
-        animateGradient();
-        break;
+    case MODE_STATIC:
+      animateStatic();
+      break;
+    case MODE_RAINBOW:
+      animateRainbow();
+      break;
+    case MODE_FADE:
+      animateFade();
+      break;
+    case MODE_CHASE:
+      animateChase();
+      break;
+    case MODE_STROBE:
+      animateStrobe();
+      break;
+    case MODE_THEATER:
+      animateTheater();
+      break;
+    case MODE_FIRE:
+      animateFire();
+      break;
+    case MODE_WAVE:
+      animateWave();
+      break;
+    case MODE_SPARKLE:
+      animateSparkle();
+      break;
+    case MODE_COMET:
+      animateComet();
+      break;
+    case MODE_BREATHE:
+      animateBreathe();
+      break;
+    case MODE_TWINKLE:
+      animateTwinkle();
+      break;
+    case MODE_POLICE:
+      animatePolice();
+      break;
+    case MODE_GRADIENT:
+      animateGradient();
+      break;
+    case MODE_PARTY_STROBE:
+      animatePartyStrobe();
+      break;
+    case MODE_DISCO:
+      animateDisco();
+      break;
+    case MODE_RAVE:
+      animateRave();
+      break;
+    case MODE_PARTY_CHASE:
+      animatePartyChase();
+      break;
+    case MODE_RAINBOW_CHASE:
+      animateRainbowChase();
+      break;
+    case MODE_GRADIENT_TWINKLE:
+      animateGradientTwinkle();
+      break;
     }
 
     if (animParams.mode != MODE_FADE && animParams.mode != MODE_BREATHE) {
@@ -242,7 +266,31 @@ void runAnimation() {
   }
 }
 
-// Animation implementations
+
+// Utility functions for party effects
+CRGB getRandomPartyColor() {
+  CRGB partyColors[] = {
+    CRGB::Red, CRGB::Green, CRGB::Blue, CRGB::Yellow,
+    CRGB::Magenta, CRGB::Cyan, CRGB::Orange, CRGB::Purple,
+    CRGB::Pink, CRGB::Lime, CRGB::Aqua, CRGB::Fuchsia
+  };
+  return partyColors[random8(12)];
+}
+
+CRGB wheel(uint8_t pos) {
+  pos = 255 - pos;
+  if (pos < 85) {
+    return CRGB(255 - pos * 3, 0, pos * 3);
+  }
+  if (pos < 170) {
+    pos -= 85;
+    return CRGB(0, pos * 3, 255 - pos * 3);
+  }
+  pos -= 170;
+  return CRGB(pos * 3, 255 - pos * 3, 0);
+}
+
+// Enhanced Animation implementations
 void animateStatic() {
   fill_solid(leds, NUM_LEDS, animParams.color);
 }
@@ -324,44 +372,52 @@ void animateFire() {
 }
 
 void animateWave() {
-  FastLED.clear();
-
-  // Create wave effect
+  // Enhanced wave with RGB colors
   for (int i = 0; i < NUM_LEDS; i++) {
     uint8_t brightness = beatsin8(30, 0, 255, 0, i * 10);
-    leds[i] = animParams.color;
+    CRGB waveColor = wheel((i * 256 / NUM_LEDS + hue) & 255);
+    leds[i] = waveColor;
     leds[i].nscale8(brightness);
   }
+  hue += 2;
 }
 
 void animateSparkle() {
-  // Fade all LEDs slightly
-  for (int i = 0; i < NUM_LEDS; i++) {
-    leds[i].fadeToBlackBy(20);
-  }
-
-  // Add random sparkles
-  if (random8() < 80) {
-    int pos = random16(NUM_LEDS);
-    leds[pos] = animParams.color;
-  }
-}
-
-void animateComet() {
-  // Fade all LEDs
+  // Party sparkle with multiple random colors
   for (int i = 0; i < NUM_LEDS; i++) {
     leds[i].fadeToBlackBy(30);
   }
 
-  // Draw comet
-  leds[cometPos] = animParams.color;
-  if (cometPos > 0) leds[cometPos - 1] = animParams.color;
-  if (cometPos > 1) leds[cometPos - 2] = animParams.color;
-  leds[cometPos - 1].nscale8(128);
-  leds[cometPos - 2].nscale8(64);
+  // Add multiple random sparkles
+  for (int sparkles = 0; sparkles < 3; sparkles++) {
+    if (random8() < 100) {
+      int pos = random16(NUM_LEDS);
+      leds[pos] = getRandomPartyColor();
+    }
+  }
+}
+
+void animateComet() {
+  // Rainbow comet
+  for (int i = 0; i < NUM_LEDS; i++) {
+    leds[i].fadeToBlackBy(40);
+  }
+
+  // Draw rainbow comet
+  CRGB cometColor = wheel(hue);
+  leds[cometPos] = cometColor;
+  if (cometPos > 0) {
+    leds[cometPos - 1] = cometColor;
+    leds[cometPos - 1].nscale8(128);
+  }
+  if (cometPos > 1) {
+    leds[cometPos - 2] = cometColor;
+    leds[cometPos - 2].nscale8(64);
+  }
 
   cometPos++;
   if (cometPos >= NUM_LEDS + 3) cometPos = 0;
+  hue += 3;
 }
 
 void animateBreathe() {
@@ -371,12 +427,12 @@ void animateBreathe() {
 }
 
 void animateTwinkle() {
-  // Randomly turn on/off LEDs
+  // RGB twinkle with multiple colors
   for (int i = 0; i < NUM_LEDS; i++) {
-    if (random8() < 10) {
-      leds[i] = animParams.color;
-    } else if (random8() < 50) {
-      leds[i].fadeToBlackBy(50);
+    if (random8() < 15) {
+      leds[i] = getRandomPartyColor();
+    } else if (random8() < 80) {
+      leds[i].fadeToBlackBy(60);
     }
   }
 }
@@ -399,17 +455,138 @@ void animatePolice() {
 }
 
 void animateGradient() {
-  // Create color gradient across strip manually
-  CRGB startColor = animParams.color;
-  CRGB endColor = CHSV(hue, 255, 255);
-  
-  // Manual gradient calculation
+  // Create rainbow gradient that shifts
   for (int i = 0; i < NUM_LEDS; i++) {
-    uint8_t ratio = map(i, 0, NUM_LEDS - 1, 0, 255);
-    leds[i] = blend(startColor, endColor, ratio);
+    uint8_t pixelHue = hue + (i * 256 / NUM_LEDS);
+    leds[i] = CHSV(pixelHue, 255, 255);
   }
-  
   hue += 2;
+}
+
+// New Party Effects
+void animatePartyStrobe() {
+  // Multi-color strobe effect
+  if (strobeState) {
+    CRGB strobeColor = getRandomPartyColor();
+    fill_solid(leds, NUM_LEDS, strobeColor);
+  } else {
+    FastLED.clear();
+  }
+  strobeState = !strobeState;
+}
+
+void animateDisco() {
+  // Disco ball effect with segments
+  FastLED.clear();
+
+  for (int i = 0; i < NUM_LEDS; i += 4) {
+    CRGB discoColor = getRandomPartyColor();
+    for (int j = 0; j < 4 && (i + j) < NUM_LEDS; j++) {
+      if ((discoPos + i) % 8 < 4) {
+        leds[i + j] = discoColor;
+      }
+    }
+  }
+  discoPos++;
+}
+
+void animateRave() {
+  // Fast changing random colors across the strip
+  for (int i = 0; i < NUM_LEDS; i++) {
+    if (random8() < 150) {
+      leds[i] = getRandomPartyColor();
+    } else {
+      leds[i].fadeToBlackBy(100);
+    }
+  }
+}
+
+void animatePartyChase() {
+  // Multi-color chase effect
+  FastLED.clear();
+
+  CRGB chaseColors[4] = {CRGB::Red, CRGB::Green, CRGB::Blue, CRGB::Yellow};
+
+  for (int i = 0; i < 4; i++) {
+    int ledPos = (pos + i * (NUM_LEDS / 4)) % NUM_LEDS;
+    for (int j = 0; j < 3; j++) {
+      if (ledPos + j < NUM_LEDS) {
+        leds[ledPos + j] = chaseColors[i];
+      }
+    }
+  }
+  pos++;
+  if (pos >= NUM_LEDS) pos = 0;
+}
+// New Enhanced Effects
+void animateRainbowChase() {
+  // Multi-color rainbow chase effect
+  FastLED.clear();
+
+  // Create 6 different colored chasers
+  CRGB chaseColors[6];
+  for (int i = 0; i < 6; i++) {
+    chaseColors[i] = wheel((hue + i * 43) & 255); // Spread colors evenly around color wheel
+  }
+
+  // Each chaser has 4 LEDs and they're spaced evenly
+  int chaseLength = 4;
+  int chaseSpacing = NUM_LEDS / 6;
+
+  for (int chase = 0; chase < 6; chase++) {
+    int startPos = (rainbowChasePos + chase * chaseSpacing) % NUM_LEDS;
+
+    for (int i = 0; i < chaseLength; i++) {
+      int ledPos = (startPos + i) % NUM_LEDS;
+
+      // Create trailing effect
+      uint8_t brightness = 255 - (i * 60); // Fade the tail
+      CRGB color = chaseColors[chase];
+      color.nscale8(brightness);
+
+      leds[ledPos] = color;
+    }
+  }
+
+  rainbowChasePos++;
+  if (rainbowChasePos >= NUM_LEDS) rainbowChasePos = 0;
+
+  hue += 1; // Slowly shift all colors
+}
+
+void animateGradientTwinkle() {
+  // Create a shifting RGB gradient background
+  for (int i = 0; i < NUM_LEDS; i++) {
+    uint8_t pixelHue = gradientBase + (i * 256 / NUM_LEDS);
+    CRGB gradientColor = wheel(pixelHue);
+
+    // Dim the gradient for background effect
+    gradientColor.nscale8(80);
+    leds[i] = gradientColor;
+  }
+
+  // Add bright white twinkles on top
+  for (int i = 0; i < NUM_LEDS; i++) {
+    if (random8() < 8) { // Low probability for dramatic effect
+      leds[i] = CRGB::White; // Bright white twinkle
+    } else if (random8() < 20) {
+      // Add some colored sparkles too
+      leds[i] = wheel(random8());
+    }
+  }
+
+  // Existing twinkles fade out slowly
+  for (int i = 0; i < NUM_LEDS; i++) {
+    // Only fade if it's close to white (our twinkles)
+    if (leds[i].r > 200 && leds[i].g > 200 && leds[i].b > 200) {
+      leds[i].fadeToBlackBy(25);
+    } else if (leds[i].r > 150 || leds[i].g > 150 || leds[i].b > 150) {
+      // Fade colored sparkles faster
+      leds[i].fadeToBlackBy(40);
+    }
+  }
+
+  gradientBase += 2; // Shift the gradient
 }
 
 // Utility function implementations

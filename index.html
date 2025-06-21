@@ -675,4 +675,36 @@
     }
 </script>
 </body>
-</html>
+</html>.rainbow-chase-btn {
+background: linear-gradient(45deg, #ff9a9e, #fecfef, #fecfef, #ffc3a0);
+animation: rainbow-shift 3s linear infinite;
+}
+
+.gradient-twinkle-btn {
+background: linear-gradient(45deg, #667eea, #764ba2, #f093fb, #f5576c);
+position: relative;
+overflow: hidden;
+}
+
+.gradient-twinkle-btn::before {
+content: '';
+position: absolute;
+top: -50%;
+left: -50%;
+width: 200%;
+height: 200%;
+background: radial-gradient(circle, rgba(255,255,255,0.3) 1px, transparent 1px);
+background-size: 20px 20px;
+animation: twinkle 2s linear infinite;
+}
+
+@keyframes rainbow-shift {
+0% { background-position: 0% 50%; }
+50% { background-position: 100% 50%; }
+100% { background-position: 0% 50%; }
+}
+
+@keyframes twinkle {
+0%, 100% { opacity: 0; }
+50% { opacity: 1; }
+}
