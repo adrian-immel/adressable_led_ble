@@ -399,11 +399,16 @@ void animatePolice() {
 }
 
 void animateGradient() {
-  // Create color gradient across strip
+  // Create color gradient across strip manually
   CRGB startColor = animParams.color;
   CRGB endColor = CHSV(hue, 255, 255);
-
-  fill_gradient_RGB(leds, NUM_LEDS, startColor, endColor);
+  
+  // Manual gradient calculation
+  for (int i = 0; i < NUM_LEDS; i++) {
+    uint8_t ratio = map(i, 0, NUM_LEDS - 1, 0, 255);
+    leds[i] = blend(startColor, endColor, ratio);
+  }
+  
   hue += 2;
 }
 
