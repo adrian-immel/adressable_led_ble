@@ -5,8 +5,8 @@
 #include <BLE2902.h>
 
 // LED Strip Configuration
-#define LED_COUNT 60
-#define LED_PIN 2
+#define LED_COUNT 38
+#define LED_PIN 5
 
 // BLE UUIDs
 #define SERVICE_UUID        "12345678-1234-1234-1234-123456789abc"
@@ -14,6 +14,7 @@
 #define COLOR_CHAR_UUID     "11111111-2222-3333-4444-555555555555"
 #define BRIGHTNESS_CHAR_UUID "22222222-3333-4444-5555-666666666666"
 #define SPEED_CHAR_UUID     "33333333-4444-5555-6666-777777777777"
+#define RGB_CHAR_UUID       "44444444-5555-6666-7777-888888888888"
 
 WS2812FX ws2812fx = WS2812FX(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
 
@@ -22,45 +23,117 @@ BLECharacteristic* pEffectCharacteristic = NULL;
 BLECharacteristic* pColorCharacteristic = NULL;
 BLECharacteristic* pBrightnessCharacteristic = NULL;
 BLECharacteristic* pSpeedCharacteristic = NULL;
+BLECharacteristic* pRGBCharacteristic = NULL;
 bool deviceConnected = false;
+bool oldDeviceConnected = false;
 
-// Effect names array for reference
-const char* effectNames[] = {
-  "STATIC", "BLINK", "BREATH", "COLOR_WIPE", "COLOR_WIPE_INV", "COLOR_WIPE_REV",
-  "COLOR_WIPE_REV_INV", "COLOR_WIPE_RANDOM", "RANDOM_COLOR", "SINGLE_DYNAMIC",
-  "MULTI_DYNAMIC", "RAINBOW", "RAINBOW_CYCLE", "SCAN", "DUAL_SCAN", "FADE",
-  "THEATER_CHASE", "THEATER_CHASE_RAINBOW", "RUNNING_LIGHTS", "TWINKLE",
-  "TWINKLE_RANDOM", "TWINKLE_FADE", "TWINKLE_FADE_RANDOM", "SPARKLE", "FLASH_SPARKLE",
-  "HYPER_SPARKLE", "STROBE", "STROBE_RAINBOW", "MULTI_STROBE", "BLINK_RAINBOW",
-  "CHASE_WHITE", "CHASE_COLOR", "CHASE_RANDOM", "CHASE_RAINBOW", "CHASE_FLASH",
-  "CHASE_FLASH_RANDOM", "CHASE_RAINBOW_WHITE", "CHASE_BLACKOUT", "CHASE_BLACKOUT_RAINBOW",
-  "COLOR_SWEEP_RANDOM", "RUNNING_COLOR", "RUNNING_RED_BLUE", "RUNNING_RANDOM",
-  "LARSON_SCANNER", "COMET", "FIREWORKS", "FIREWORKS_RANDOM", "MERRY_CHRISTMAS",
-  "FIRE_FLICKER", "FIRE_FLICKER_SOFT", "FIRE_FLICKER_INTENSE", "CIRCUS_COMBUSTUS",
-  "HALLOWEEN", "BICOLOR_CHASE", "TRICOLOR_CHASE", "ICU"
+// Speed mapping constants
+#define MIN_SPEED_VALUE 1
+#define MAX_SPEED_VALUE 100
+#define MIN_WS2812_SPEED 10
+#define MAX_WS2812_SPEED 5000
+
+// RGB effect state
+struct RGBState {
+  uint8_t r = 255;
+  uint8_t g = 0;
+  uint8_t b = 0;
+  bool isRainbow = false;
+  uint32_t lastUpdate = 0;
+  uint16_t hue = 0;
 };
+
+RGBState rgbState;
+
+// Utility functions
+uint32_t mapSpeedValue(int inputSpeed) {
+  // Map slider value (1-100) to WS2812FX speed (5000-10, inverted)
+  if (inputSpeed < MIN_SPEED_VALUE) inputSpeed = MIN_SPEED_VALUE;
+  if (inputSpeed > MAX_SPEED_VALUE) inputSpeed = MAX_SPEED_VALUE;
+  
+  // Invert the mapping: higher slider value = faster effect (lower WS2812FX speed)
+  return map(inputSpeed, MIN_SPEED_VALUE, MAX_SPEED_VALUE, MAX_WS2812_SPEED, MIN_WS2812_SPEED);
+}
+
+uint32_t hsvToRgb(uint16_t h, uint8_t s, uint8_t v) {
+  uint8_t r, g, b;
+  uint8_t region, remainder, p, q, t;
+
+  if (s == 0) {
+    r = g = b = v;
+    return ((uint32_t)r << 16) | ((uint32_t)g << 8) | b;
+  }
+
+  region = h / 43;
+  remainder = (h - (region * 43)) * 6;
+
+  p = (v * (255 - s)) >> 8;
+  q = (v * (255 - ((s * remainder) >> 8))) >> 8;
+  t = (v * (255 - ((s * (255 - remainder)) >> 8))) >> 8;
+
+  switch (region) {
+    case 0: r = v; g = t; b = p; break;
+    case 1: r = q; g = v; b = p; break;
+    case 2: r = p; g = v; b = t; break;
+    case 3: r = p; g = q; b = v; break;
+    case 4: r = t; g = p; b = v; break;
+    default: r = v; g = p; b = q; break;
+  }
+
+  return ((uint32_t)r << 16) | ((uint32_t)g << 8) | b;
+}
+
+void updateRainbowEffect() {
+  if (rgbState.isRainbow && millis() - rgbState.lastUpdate > 50) {
+    rgbState.hue = (rgbState.hue + 2) % 256;
+    uint32_t color = hsvToRgb(rgbState.hue, 255, 255);
+    
+    rgbState.r = (color >> 16) & 0xFF;
+    rgbState.g = (color >> 8) & 0xFF;
+    rgbState.b = color & 0xFF;
+    
+    ws2812fx.setColor(rgbState.r, rgbState.g, rgbState.b);
+    rgbState.lastUpdate = millis();
+  }
+}
+
+bool isValidHexColor(const String& hexColor) {
+  if (hexColor.length() != 6) return false;
+  
+  for (int i = 0; i < 6; i++) {
+    char c = hexColor.charAt(i);
+    if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f'))) {
+      return false;
+    }
+  }
+  return true;
+}
 
 class MyServerCallbacks: public BLEServerCallbacks {
     void onConnect(BLEServer* pServer) {
       deviceConnected = true;
       Serial.println("Device connected");
-    };
+    }
 
     void onDisconnect(BLEServer* pServer) {
       deviceConnected = false;
       Serial.println("Device disconnected");
-      BLEDevice::startAdvertising();
     }
 };
 
 class EffectCallbacks: public BLECharacteristicCallbacks {
     void onWrite(BLECharacteristic *pCharacteristic) {
-      std::string value = pCharacteristic->getValue();
+      String value = pCharacteristic->getValue().c_str();
       if (value.length() > 0) {
-        int effectIndex = atoi(value.c_str());
+        int effectIndex = value.toInt();
         if (effectIndex >= 0 && effectIndex < MODE_COUNT) {
           ws2812fx.setMode(effectIndex);
-          Serial.printf("Effect changed to: %d (%s)\n", effectIndex, effectNames[effectIndex]);
+          Serial.println("Effect changed to: " + String(effectIndex));
+          
+          // Stop rainbow effect when changing to other effects
+          rgbState.isRainbow = false;
+        } else {
+          Serial.println("Invalid effect index: " + String(effectIndex));
         }
       }
     }
@@ -68,27 +141,97 @@ class EffectCallbacks: public BLECharacteristicCallbacks {
 
 class ColorCallbacks: public BLECharacteristicCallbacks {
     void onWrite(BLECharacteristic *pCharacteristic) {
-      std::string value = pCharacteristic->getValue();
+      String value = pCharacteristic->getValue().c_str();
+      value.trim();
+      
       if (value.length() >= 6) {
-        // Expecting hex color format: "RRGGBB"
-        long color = strtol(value.c_str(), NULL, 16);
-        uint8_t r = (color >> 16) & 0xFF;
-        uint8_t g = (color >> 8) & 0xFF;
-        uint8_t b = color & 0xFF;
-        ws2812fx.setColor(r, g, b);
-        Serial.printf("Color changed to: R=%d, G=%d, B=%d\n", r, g, b);
+        // Remove # if present
+        if (value.startsWith("#")) {
+          value = value.substring(1);
+        }
+        
+        if (isValidHexColor(value)) {
+          // Convert hex string to color values
+          long color = strtol(value.c_str(), NULL, 16);
+          rgbState.r = (color >> 16) & 0xFF;
+          rgbState.g = (color >> 8) & 0xFF;
+          rgbState.b = color & 0xFF;
+          
+          ws2812fx.setColor(rgbState.r, rgbState.g, rgbState.b);
+          rgbState.isRainbow = false; // Stop rainbow effect
+          
+          Serial.println("Color changed to: R=" + String(rgbState.r) + 
+                        ", G=" + String(rgbState.g) + ", B=" + String(rgbState.b));
+        } else {
+          Serial.println("Invalid hex color format: " + value);
+        }
+      } else {
+        Serial.println("Color value too short: " + value);
+      }
+    }
+};
+
+class RGBCallbacks: public BLECharacteristicCallbacks {
+    void onWrite(BLECharacteristic *pCharacteristic) {
+      String value = pCharacteristic->getValue().c_str();
+      value.trim();
+      
+      if (value.equalsIgnoreCase("rainbow")) {
+        rgbState.isRainbow = true;
+        rgbState.hue = 0;
+        Serial.println("Rainbow effect enabled");
+        return;
+      }
+      
+      // Expected format: "R,G,B" or "r:255,g:128,b:64"
+      if (value.length() > 0) {
+        // Parse comma-separated RGB values
+        int firstComma = value.indexOf(',');
+        int secondComma = value.indexOf(',', firstComma + 1);
+        
+        if (firstComma > 0 && secondComma > firstComma) {
+          String rStr = value.substring(0, firstComma);
+          String gStr = value.substring(firstComma + 1, secondComma);
+          String bStr = value.substring(secondComma + 1);
+          
+          // Clean up strings (remove any prefixes like "r:", "g:", "b:")
+          if (rStr.indexOf(':') >= 0) rStr = rStr.substring(rStr.indexOf(':') + 1);
+          if (gStr.indexOf(':') >= 0) gStr = gStr.substring(gStr.indexOf(':') + 1);
+          if (bStr.indexOf(':') >= 0) bStr = bStr.substring(bStr.indexOf(':') + 1);
+          
+          int r = rStr.toInt();
+          int g = gStr.toInt();
+          int b = bStr.toInt();
+          
+          if (r >= 0 && r <= 255 && g >= 0 && g <= 255 && b >= 0 && b <= 255) {
+            rgbState.r = r;
+            rgbState.g = g;
+            rgbState.b = b;
+            rgbState.isRainbow = false;
+            
+            ws2812fx.setColor(rgbState.r, rgbState.g, rgbState.b);
+            Serial.println("RGB changed to: R=" + String(rgbState.r) + 
+                          ", G=" + String(rgbState.g) + ", B=" + String(rgbState.b));
+          } else {
+            Serial.println("RGB values out of range (0-255): " + value);
+          }
+        } else {
+          Serial.println("Invalid RGB format. Expected: 'R,G,B' or 'rainbow'");
+        }
       }
     }
 };
 
 class BrightnessCallbacks: public BLECharacteristicCallbacks {
     void onWrite(BLECharacteristic *pCharacteristic) {
-      std::string value = pCharacteristic->getValue();
+      String value = pCharacteristic->getValue().c_str();
       if (value.length() > 0) {
-        int brightness = atoi(value.c_str());
+        int brightness = value.toInt();
         if (brightness >= 0 && brightness <= 255) {
           ws2812fx.setBrightness(brightness);
-          Serial.printf("Brightness changed to: %d\n", brightness);
+          Serial.println("Brightness changed to: " + String(brightness));
+        } else {
+          Serial.println("Invalid brightness value: " + String(brightness) + " (must be 0-255)");
         }
       }
     }
@@ -96,12 +239,18 @@ class BrightnessCallbacks: public BLECharacteristicCallbacks {
 
 class SpeedCallbacks: public BLECharacteristicCallbacks {
     void onWrite(BLECharacteristic *pCharacteristic) {
-      std::string value = pCharacteristic->getValue();
+      String value = pCharacteristic->getValue().c_str();
       if (value.length() > 0) {
-        int speed = atoi(value.c_str());
-        if (speed >= 10 && speed <= 65000) {
-          ws2812fx.setSpeed(speed);
-          Serial.printf("Speed changed to: %d\n", speed);
+        int speedValue = value.toInt();
+        
+        if (speedValue >= MIN_SPEED_VALUE && speedValue <= MAX_SPEED_VALUE) {
+          uint32_t mappedSpeed = mapSpeedValue(speedValue);
+          ws2812fx.setSpeed(mappedSpeed);
+          Serial.println("Speed slider value: " + String(speedValue) + 
+                        " -> WS2812FX speed: " + String(mappedSpeed));
+        } else {
+          Serial.println("Invalid speed value: " + String(speedValue) + 
+                        " (must be " + String(MIN_SPEED_VALUE) + "-" + String(MAX_SPEED_VALUE) + ")");
         }
       }
     }
@@ -109,15 +258,17 @@ class SpeedCallbacks: public BLECharacteristicCallbacks {
 
 void setup() {
   Serial.begin(115200);
+  delay(1000);
   Serial.println("Starting ESP32 WS2812 BLE Controller...");
 
-  // Initialize WS2812FX
+  // Initialize WS2812FX first
   ws2812fx.init();
   ws2812fx.setBrightness(50);
-  ws2812fx.setSpeed(1000);
-  ws2812fx.setColor(0xFF0000); // Red
+  ws2812fx.setSpeed(mapSpeedValue(50)); // Default to middle speed
+  ws2812fx.setColor(rgbState.r, rgbState.g, rgbState.b); // Default red
   ws2812fx.setMode(FX_MODE_STATIC);
   ws2812fx.start();
+  Serial.println("WS2812FX initialized");
 
   // Initialize BLE
   BLEDevice::init("ESP32-LED-Controller");
@@ -127,78 +278,81 @@ void setup() {
   // Create BLE Service
   BLEService *pService = pServer->createService(SERVICE_UUID);
 
-  // Effect Characteristic
+  // Create characteristics with READ and WRITE properties for better feedback
   pEffectCharacteristic = pService->createCharacteristic(
                       EFFECT_CHAR_UUID,
-                      BLECharacteristic::PROPERTY_READ |
-                      BLECharacteristic::PROPERTY_WRITE
+                      BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_WRITE
                     );
   pEffectCharacteristic->setCallbacks(new EffectCallbacks());
-  pEffectCharacteristic->setValue("0");
 
-  // Color Characteristic
   pColorCharacteristic = pService->createCharacteristic(
                       COLOR_CHAR_UUID,
-                      BLECharacteristic::PROPERTY_READ |
-                      BLECharacteristic::PROPERTY_WRITE
+                      BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_WRITE
                     );
   pColorCharacteristic->setCallbacks(new ColorCallbacks());
-  pColorCharacteristic->setValue("FF0000");
 
-  // Brightness Characteristic
+  pRGBCharacteristic = pService->createCharacteristic(
+                      RGB_CHAR_UUID,
+                      BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_WRITE
+                    );
+  pRGBCharacteristic->setCallbacks(new RGBCallbacks());
+
   pBrightnessCharacteristic = pService->createCharacteristic(
                       BRIGHTNESS_CHAR_UUID,
-                      BLECharacteristic::PROPERTY_READ |
-                      BLECharacteristic::PROPERTY_WRITE
+                      BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_WRITE
                     );
   pBrightnessCharacteristic->setCallbacks(new BrightnessCallbacks());
-  pBrightnessCharacteristic->setValue("50");
 
-  // Speed Characteristic
   pSpeedCharacteristic = pService->createCharacteristic(
                       SPEED_CHAR_UUID,
-                      BLECharacteristic::PROPERTY_READ |
-                      BLECharacteristic::PROPERTY_WRITE
+                      BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_WRITE
                     );
   pSpeedCharacteristic->setCallbacks(new SpeedCallbacks());
-  pSpeedCharacteristic->setValue("1000");
+
+  // Set initial values for characteristics
+  pEffectCharacteristic->setValue("0");
+  pColorCharacteristic->setValue("FF0000");
+  pRGBCharacteristic->setValue("255,0,0");
+  pBrightnessCharacteristic->setValue("50");
+  pSpeedCharacteristic->setValue("50");
 
   // Start the service
   pService->start();
+  Serial.println("BLE service started");
 
   // Start advertising
   BLEAdvertising *pAdvertising = BLEDevice::getAdvertising();
   pAdvertising->addServiceUUID(SERVICE_UUID);
-  pAdvertising->setScanResponse(false);
-  pAdvertising->setMinPreferred(0x0);
+  pAdvertising->setScanResponse(true);
+  pAdvertising->setMinPreferred(0x06);
+  pAdvertising->setMinPreferred(0x12);
   BLEDevice::startAdvertising();
   
-  Serial.println("BLE service started, waiting for connections...");
-  
-  // Print available effects
-  Serial.println("\nAvailable Effects:");
-  for (int i = 0; i < MODE_COUNT; i++) {
-    Serial.printf("%d: %s\n", i, effectNames[i]);
-  }
-  Serial.println("\nBLE Characteristics:");
-  Serial.println("Effect: Send effect number (0-" + String(MODE_COUNT-1) + ")");
-  Serial.println("Color: Send hex color (e.g., 'FF0000' for red)");
-  Serial.println("Brightness: Send value (0-255)");
-  Serial.println("Speed: Send value (10-65000, lower = faster)");
+  Serial.println("BLE advertising started");
+  Serial.println("Device name: ESP32-LED-Controller");
+  Serial.println("Speed range: " + String(MIN_SPEED_VALUE) + "-" + String(MAX_SPEED_VALUE));
+  Serial.println("RGB formats supported: 'RRGGBB' (hex), 'R,G,B' (decimal), 'rainbow'");
+  Serial.println("Ready for connections!");
 }
 
 void loop() {
+  // Handle LED effects
   ws2812fx.service();
   
-  // Optional: Add some status indication
-  static unsigned long lastPrint = 0;
-  if (millis() - lastPrint > 10000) { // Print status every 10 seconds
-    lastPrint = millis();
-    Serial.printf("Status - Connected: %s, Effect: %d, Brightness: %d, Speed: %d\n", 
-                  deviceConnected ? "Yes" : "No", 
-                  ws2812fx.getMode(), 
-                  ws2812fx.getBrightness(), 
-                  ws2812fx.getSpeed());
+  // Handle rainbow effect
+  updateRainbowEffect();
+  
+  // Handle BLE disconnection
+  if (!deviceConnected && oldDeviceConnected) {
+    delay(500); // Give time for the connection to close
+    pServer->startAdvertising(); // Restart advertising
+    Serial.println("Restarting advertising");
+    oldDeviceConnected = deviceConnected;
+  }
+  
+  // Handle BLE connection
+  if (deviceConnected && !oldDeviceConnected) {
+    oldDeviceConnected = deviceConnected;
   }
   
   delay(10);

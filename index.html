@@ -20,7 +20,7 @@
         }
 
         .container {
-            max-width: 800px;
+            max-width: 1000px;
             margin: 0 auto;
             background: rgba(255, 255, 255, 0.95);
             border-radius: 20px;
@@ -91,8 +91,8 @@
 
         .controls {
             display: none;
-            grid-template-columns: 1fr 1fr;
-            gap: 30px;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
         }
 
         .controls.active {
@@ -171,15 +171,30 @@
             margin-left: 10px;
         }
 
+        .rgb-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .rgb-input {
+            text-align: center;
+        }
+
+        .rgb-input input {
+            margin-top: 5px;
+        }
+
         .preset-buttons {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-            gap: 15px;
-            margin-top: 20px;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
         }
 
         .preset-btn {
-            padding: 12px;
+            padding: 10px;
             background: linear-gradient(45deg, #667eea, #764ba2);
             color: white;
             border: none;
@@ -187,6 +202,7 @@
             cursor: pointer;
             font-weight: bold;
             transition: all 0.3s ease;
+            font-size: 12px;
         }
 
         .preset-btn:hover {
@@ -196,8 +212,8 @@
 
         .effects-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 10px;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 8px;
             max-height: 300px;
             overflow-y: auto;
             border: 1px solid #e0e0e0;
@@ -206,13 +222,13 @@
         }
 
         .effect-btn {
-            padding: 10px;
+            padding: 8px;
             background: #f8f9fa;
             border: 2px solid #e0e0e0;
             border-radius: 6px;
             cursor: pointer;
             text-align: center;
-            font-size: 12px;
+            font-size: 11px;
             transition: all 0.3s ease;
         }
 
@@ -226,6 +242,34 @@
             background: #764ba2;
             color: white;
             border-color: #764ba2;
+        }
+
+        .color-preview {
+            width: 100%;
+            height: 40px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            margin-top: 10px;
+            background: #ff0000;
+        }
+
+        .rainbow-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(90deg, #ff0000, #ff8000, #ffff00, #80ff00, #00ff00, #00ff80, #00ffff, #0080ff, #0000ff, #8000ff, #ff00ff, #ff0080);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            margin-top: 10px;
+        }
+
+        @media (max-width: 1024px) {
+            .controls {
+                grid-template-columns: 1fr 1fr;
+            }
         }
 
         @media (max-width: 768px) {
@@ -271,12 +315,53 @@
         
         <div id="controls" class="controls">
             <div class="control-group">
-                <h3>💡 Basic Controls</h3>
+                <h3>🎨 Color Controls</h3>
                 
                 <div class="control-item">
-                    <label for="colorPicker">Color:</label>
+                    <label for="colorPicker">Hex Color Picker:</label>
                     <input type="color" id="colorPicker" value="#ff0000">
+                    <div class="color-preview" id="colorPreview"></div>
                 </div>
+                
+                <div class="control-item">
+                    <label>RGB Sliders:</label>
+                    <div class="rgb-controls">
+                        <div class="rgb-input">
+                            <label>R</label>
+                            <input type="range" id="redSlider" min="0" max="255" value="255">
+                            <div class="value-display" id="redValue">255</div>
+                        </div>
+                        <div class="rgb-input">
+                            <label>G</label>
+                            <input type="range" id="greenSlider" min="0" max="255" value="0">
+                            <div class="value-display" id="greenValue">0</div>
+                        </div>
+                        <div class="rgb-input">
+                            <label>B</label>
+                            <input type="range" id="blueSlider" min="0" max="255" value="0">
+                            <div class="value-display" id="blueValue">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="rainbow-btn" onclick="setRainbow()">
+                    🌈 Rainbow Effect
+                </button>
+                
+                <div class="preset-buttons">
+                    <button class="preset-btn" onclick="setPreset(255, 0, 0)">🔴 Red</button>
+                    <button class="preset-btn" onclick="setPreset(0, 255, 0)">🟢 Green</button>
+                    <button class="preset-btn" onclick="setPreset(0, 0, 255)">🔵 Blue</button>
+                    <button class="preset-btn" onclick="setPreset(255, 255, 255)">⚪ White</button>
+                    <button class="preset-btn" onclick="setPreset(255, 255, 0)">🟡 Yellow</button>
+                    <button class="preset-btn" onclick="setPreset(255, 0, 255)">🟣 Magenta</button>
+                    <button class="preset-btn" onclick="setPreset(0, 255, 255)">🩵 Cyan</button>
+                    <button class="preset-btn" onclick="setPreset(255, 165, 0)">🟠 Orange</button>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <h3>💡 Basic Controls</h3>
                 
                 <div class="control-item">
                     <label for="brightness">
@@ -287,16 +372,9 @@
                 
                 <div class="control-item">
                     <label for="speed">
-                        Speed: <span class="value-display" id="speedValue">1000</span>
+                        Speed: <span class="value-display" id="speedValue">50</span>
                     </label>
-                    <input type="range" id="speed" min="10" max="5000" value="1000">
-                </div>
-                
-                <div class="preset-buttons">
-                    <button class="preset-btn" onclick="setPreset('red')">🔴 Red</button>
-                    <button class="preset-btn" onclick="setPreset('green')">🟢 Green</button>
-                    <button class="preset-btn" onclick="setPreset('blue')">🔵 Blue</button>
-                    <button class="preset-btn" onclick="setPreset('rainbow')">🌈 Rainbow</button>
+                    <input type="range" id="speed" min="1" max="100" value="50">
                 </div>
             </div>
             
@@ -316,6 +394,7 @@
         const COLOR_CHAR_UUID = '11111111-2222-3333-4444-555555555555';
         const BRIGHTNESS_CHAR_UUID = '22222222-3333-4444-5555-666666666666';
         const SPEED_CHAR_UUID = '33333333-4444-5555-6666-777777777777';
+        const RGB_CHAR_UUID = '44444444-5555-6666-7777-888888888888';
 
         let bluetoothDevice;
         let gattServer;
@@ -324,6 +403,7 @@
         let colorCharacteristic;
         let brightnessCharacteristic;
         let speedCharacteristic;
+        let rgbCharacteristic;
 
         const effects = [
             'STATIC', 'BLINK', 'BREATH', 'COLOR_WIPE', 'COLOR_WIPE_INV', 'COLOR_WIPE_REV',
@@ -342,229 +422,241 @@
 
         let currentEffect = 0;
 
-        // Initialize the app
+        // Initialize page
         document.addEventListener('DOMContentLoaded', function() {
-            checkBluetoothSupport();
-            setupEventListeners();
-            createEffectButtons();
+            initializeEffects();
+            initializeControls();
+            updateColorPreview();
         });
 
-        function checkBluetoothSupport() {
-            if (!navigator.bluetooth) {
-                alert('Web Bluetooth API is not supported in this browser. Please use Chrome, Edge, or Opera.');
-                document.getElementById('connectBtn').disabled = true;
-            }
-        }
-
-        function setupEventListeners() {
-            document.getElementById('connectBtn').addEventListener('click', toggleConnection);
-            document.getElementById('colorPicker').addEventListener('change', updateColor);
-            document.getElementById('brightness').addEventListener('input', updateBrightness);
-            document.getElementById('speed').addEventListener('input', updateSpeed);
-        }
-
-        function createEffectButtons() {
-            const grid = document.getElementById('effectsGrid');
+        function initializeEffects() {
+            const effectsGrid = document.getElementById('effectsGrid');
             effects.forEach((effect, index) => {
-                const btn = document.createElement('div');
-                btn.className = 'effect-btn';
-                btn.textContent = effect.replace(/_/g, ' ');
-                btn.onclick = () => setEffect(index);
-                if (index === 0) btn.classList.add('active');
-                grid.appendChild(btn);
+                const button = document.createElement('button');
+                button.className = 'effect-btn';
+                button.textContent = effect.replace(/_/g, ' ');
+                button.onclick = () => setEffect(index);
+                if (index === 0) button.classList.add('active');
+                effectsGrid.appendChild(button);
             });
         }
 
-        async function toggleConnection() {
-            const btn = document.getElementById('connectBtn');
-            
-            if (!bluetoothDevice || !bluetoothDevice.gatt.connected) {
-                await connect();
-            } else {
-                disconnect();
-            }
+        function initializeControls() {
+            // Color picker
+            document.getElementById('colorPicker').addEventListener('input', function() {
+                const hex = this.value.substring(1);
+                updateRGBFromHex(hex);
+                sendColorHex(hex);
+            });
+
+            // RGB sliders
+            document.getElementById('redSlider').addEventListener('input', updateRGBFromSliders);
+            document.getElementById('greenSlider').addEventListener('input', updateRGBFromSliders);
+            document.getElementById('blueSlider').addEventListener('input', updateRGBFromSliders);
+
+            // Brightness slider
+            document.getElementById('brightness').addEventListener('input', function() {
+                document.getElementById('brightnessValue').textContent = this.value;
+                sendBrightness(parseInt(this.value));
+            });
+
+            // Speed slider
+            document.getElementById('speed').addEventListener('input', function() {
+                document.getElementById('speedValue').textContent = this.value;
+                sendSpeed(parseInt(this.value));
+            });
+
+            // Connect button
+            document.getElementById('connectBtn').addEventListener('click', connectToDevice);
         }
 
-        async function connect() {
-            const btn = document.getElementById('connectBtn');
-            const status = document.getElementById('status');
+        function updateRGBFromHex(hex) {
+            const r = parseInt(hex.substring(0, 2), 16);
+            const g = parseInt(hex.substring(2, 4), 16);
+            const b = parseInt(hex.substring(4, 6), 16);
             
+            document.getElementById('redSlider').value = r;
+            document.getElementById('greenSlider').value = g;
+            document.getElementById('blueSlider').value = b;
+            
+            document.getElementById('redValue').textContent = r;
+            document.getElementById('greenValue').textContent = g;
+            document.getElementById('blueValue').textContent = b;
+            
+            updateColorPreview();
+        }
+
+        function updateRGBFromSliders() {
+            const r = parseInt(document.getElementById('redSlider').value);
+            const g = parseInt(document.getElementById('greenSlider').value);
+            const b = parseInt(document.getElementById('blueSlider').value);
+            
+            document.getElementById('redValue').textContent = r;
+            document.getElementById('greenValue').textContent = g;
+            document.getElementById('blueValue').textContent = b;
+            
+            const hex = rgbToHex(r, g, b);
+            document.getElementById('colorPicker').value = hex;
+            
+            updateColorPreview();
+            sendRGB(r, g, b);
+        }
+
+        function updateColorPreview() {
+            const r = parseInt(document.getElementById('redSlider').value);
+            const g = parseInt(document.getElementById('greenSlider').value);
+            const b = parseInt(document.getElementById('blueSlider').value);
+            
+            document.getElementById('colorPreview').style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function rgbToHex(r, g, b) {
+            return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+        }
+
+        async function connectToDevice() {
             try {
-                btn.innerHTML = '<span class="loading"></span> Connecting...';
-                btn.disabled = true;
-                
-                // Step 1: Request device
-                status.textContent = 'Requesting device...';
+                document.getElementById('connectBtn').innerHTML = '<span class="loading"></span> Connecting...';
+                document.getElementById('connectBtn').disabled = true;
+
                 bluetoothDevice = await navigator.bluetooth.requestDevice({
                     filters: [{ name: 'ESP32-LED-Controller' }],
                     optionalServices: [SERVICE_UUID]
                 });
 
-                bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnected);
-                
-                // Step 2: Connect to GATT server with retry logic
-                status.textContent = 'Connecting to GATT server...';
-                let retries = 3;
-                while (retries > 0) {
-                    try {
-                        if (bluetoothDevice.gatt.connected) {
-                            bluetoothDevice.gatt.disconnect();
-                            await new Promise(resolve => setTimeout(resolve, 1000));
-                        }
-                        
-                        gattServer = await bluetoothDevice.gatt.connect();
-                        
-                        // Verify connection
-                        if (!gattServer.connected) {
-                            throw new Error('GATT server connection failed');
-                        }
-                        
-                        break;
-                    } catch (error) {
-                        retries--;
-                        console.log(`Connection attempt failed, retries left: ${retries}`, error);
-                        if (retries === 0) throw error;
-                        await new Promise(resolve => setTimeout(resolve, 1000));
-                    }
-                }
-                
-                // Step 3: Get service with delay
-                status.textContent = 'Getting service...';
-                await new Promise(resolve => setTimeout(resolve, 500));
+                gattServer = await bluetoothDevice.gatt.connect();
                 service = await gattServer.getPrimaryService(SERVICE_UUID);
-                
-                // Step 4: Get characteristics
-                status.textContent = 'Getting characteristics...';
+
                 effectCharacteristic = await service.getCharacteristic(EFFECT_CHAR_UUID);
                 colorCharacteristic = await service.getCharacteristic(COLOR_CHAR_UUID);
                 brightnessCharacteristic = await service.getCharacteristic(BRIGHTNESS_CHAR_UUID);
                 speedCharacteristic = await service.getCharacteristic(SPEED_CHAR_UUID);
-                
-                // Step 5: Success
-                status.textContent = 'Connected to ESP32';
-                status.className = 'status connected';
-                btn.textContent = 'Disconnect';
-                btn.disabled = false;
-                
+                rgbCharacteristic = await service.getCharacteristic(RGB_CHAR_UUID);
+
+                document.getElementById('status').textContent = 'Connected ✅';
+                document.getElementById('status').className = 'status connected';
+                document.getElementById('connectBtn').textContent = 'Disconnect';
+                document.getElementById('connectBtn').disabled = false;
                 document.getElementById('controls').classList.add('active');
-                
-                console.log('Connected successfully!');
-                
+
+                bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnected);
+
             } catch (error) {
                 console.error('Connection failed:', error);
-                status.textContent = 'Connection failed: ' + error.message;
-                status.className = 'status disconnected';
-                btn.textContent = 'Connect to ESP32';
-                btn.disabled = false;
-                
-                // Clean up on failure
-                if (bluetoothDevice && bluetoothDevice.gatt.connected) {
-                    bluetoothDevice.gatt.disconnect();
-                }
-            }
-        }
-
-        function disconnect() {
-            if (bluetoothDevice && bluetoothDevice.gatt.connected) {
-                bluetoothDevice.gatt.disconnect();
+                document.getElementById('status').textContent = 'Connection Failed ❌';
+                document.getElementById('connectBtn').textContent = 'Connect to ESP32';
+                document.getElementById('connectBtn').disabled = false;
             }
         }
 
         function onDisconnected() {
-            const status = document.getElementById('status');
-            const btn = document.getElementById('connectBtn');
-            
-            status.textContent = 'Disconnected';
-            status.className = 'status disconnected';
-            btn.textContent = 'Connect to ESP32';
-            btn.disabled = false;
-            
+            document.getElementById('status').textContent = 'Disconnected ⚠️';
+            document.getElementById('status').className = 'status disconnected';
+            document.getElementById('connectBtn').textContent = 'Connect to ESP32';
+            document.getElementById('connectBtn').disabled = false;
             document.getElementById('controls').classList.remove('active');
-            
-            console.log('Disconnected from ESP32');
         }
 
-        async function updateColor() {
-            const color = document.getElementById('colorPicker').value;
-            const hexColor = color.substring(1); // Remove the #
-            
-            if (colorCharacteristic) {
-                try {
-                    await colorCharacteristic.writeValue(new TextEncoder().encode(hexColor));
-                    console.log('Color updated:', hexColor);
-                } catch (error) {
-                    console.error('Failed to update color:', error);
-                }
-            }
-        }
-
-        async function updateBrightness() {
-            const brightness = document.getElementById('brightness').value;
-            document.getElementById('brightnessValue').textContent = brightness;
-            
-            if (brightnessCharacteristic) {
-                try {
-                    await brightnessCharacteristic.writeValue(new TextEncoder().encode(brightness));
-                    console.log('Brightness updated:', brightness);
-                } catch (error) {
-                    console.error('Failed to update brightness:', error);
-                }
-            }
-        }
-
-        async function updateSpeed() {
-            const speed = document.getElementById('speed').value;
-            document.getElementById('speedValue').textContent = speed;
-            
-            if (speedCharacteristic) {
-                try {
-                    await speedCharacteristic.writeValue(new TextEncoder().encode(speed));
-                    console.log('Speed updated:', speed);
-                } catch (error) {
-                    console.error('Failed to update speed:', error);
-                }
-            }
-        }
-
-        async function setEffect(effectIndex) {
+        async function sendEffect(effectIndex) {
             if (effectCharacteristic) {
                 try {
-                    await effectCharacteristic.writeValue(new TextEncoder().encode(effectIndex.toString()));
-                    
-                    // Update UI
-                    document.querySelectorAll('.effect-btn').forEach((btn, index) => {
-                        btn.classList.toggle('active', index === effectIndex);
-                    });
-                    
-                    currentEffect = effectIndex;
-                    console.log('Effect updated:', effects[effectIndex]);
+                    const encoder = new TextEncoder();
+                    await effectCharacteristic.writeValue(encoder.encode(effectIndex.toString()));
                 } catch (error) {
-                    console.error('Failed to update effect:', error);
+                    console.error('Error sending effect:', error);
                 }
             }
         }
 
-        async function setPreset(preset) {
-            switch (preset) {
-                case 'red':
-                    document.getElementById('colorPicker').value = '#ff0000';
-                    await updateColor();
-                    await setEffect(0); // Static
-                    break;
-                case 'green':
-                    document.getElementById('colorPicker').value = '#00ff00';
-                    await updateColor();
-                    await setEffect(0); // Static
-                    break;
-                case 'blue':
-                    document.getElementById('colorPicker').value = '#0000ff';
-                    await updateColor();
-                    await setEffect(0); // Static
-                    break;
-                case 'rainbow':
-                    await setEffect(11); // Rainbow
-                    break;
+        async function sendColorHex(hex) {
+            if (colorCharacteristic) {
+                try {
+                    const encoder = new TextEncoder();
+                    await colorCharacteristic.writeValue(encoder.encode(hex));
+                } catch (error) {
+                    console.error('Error sending color:', error);
+                }
             }
+        }
+
+        async function sendRGB(r, g, b) {
+            if (rgbCharacteristic) {
+                try {
+                    const encoder = new TextEncoder();
+                    await rgbCharacteristic.writeValue(encoder.encode(`${r},${g},${b}`));
+                } catch (error) {
+                    console.error('Error sending RGB:', error);
+                }
+            }
+        }
+
+        async function sendBrightness(brightness) {
+            if (brightnessCharacteristic) {
+                try {
+                    const encoder = new TextEncoder();
+                    await brightnessCharacteristic.writeValue(encoder.encode(brightness.toString()));
+                } catch (error) {
+                    console.error('Error sending brightness:', error);
+                }
+            }
+        }
+
+        async function sendSpeed(speed) {
+            if (speedCharacteristic) {
+                try {
+                    const encoder = new TextEncoder();
+                    await speedCharacteristic.writeValue(encoder.encode(speed.toString()));
+                } catch (error) {
+                    console.error('Error sending speed:', error);
+                }
+            }
+        }
+
+        async function sendRainbow() {
+            if (rgbCharacteristic) {
+                try {
+                    const encoder = new TextEncoder();
+                    await rgbCharacteristic.writeValue(encoder.encode('rainbow'));
+                } catch (error) {
+                    console.error('Error sending rainbow:', error);
+                }
+            }
+        }
+
+        function setEffect(effectIndex) {
+            // Update UI
+            document.querySelectorAll('.effect-btn').forEach((btn, index) => {
+                btn.classList.toggle('active', index === effectIndex);
+            });
+            
+            currentEffect = effectIndex;
+            sendEffect(effectIndex);
+        }
+
+        function setPreset(r, g, b) {
+            document.getElementById('redSlider').value = r;
+            document.getElementById('greenSlider').value = g;
+            document.getElementById('blueSlider').value = b;
+            
+            document.getElementById('redValue').textContent = r;
+            document.getElementById('greenValue').textContent = g;
+            document.getElementById('blueValue').textContent = b;
+            
+            const hex = rgbToHex(r, g, b);
+            document.getElementById('colorPicker').value = hex;
+            
+            updateColorPreview();
+            sendRGB(r, g, b);
+        }
+
+        function setRainbow() {
+            sendRainbow();
+        }
+
+        // Check for Web Bluetooth support
+        if (!navigator.bluetooth) {
+            document.getElementById('status').textContent = 'Web Bluetooth not supported ❌';
+            document.getElementById('connectBtn').disabled = true;
         }
     </script>
 </body>
