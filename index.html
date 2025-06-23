@@ -393,6 +393,8 @@
                 btn.innerHTML = '<span class="loading"></span> Connecting...';
                 btn.disabled = true;
                 
+                // Step 1: Request device
+                status.textContent = 'Requesting device...';
                 bluetoothDevice = await navigator.bluetooth.requestDevice({
                     filters: [{ name: 'ESP32-LED-Controller' }],
                     optionalServices: [SERVICE_UUID]
@@ -400,14 +402,45 @@
 
                 bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnected);
                 
-                gattServer = await bluetoothDevice.gatt.connect();
+                // Step 2: Connect to GATT server with retry logic
+                status.textContent = 'Connecting to GATT server...';
+                let retries = 3;
+                while (retries > 0) {
+                    try {
+                        if (bluetoothDevice.gatt.connected) {
+                            bluetoothDevice.gatt.disconnect();
+                            await new Promise(resolve => setTimeout(resolve, 1000));
+                        }
+                        
+                        gattServer = await bluetoothDevice.gatt.connect();
+                        
+                        // Verify connection
+                        if (!gattServer.connected) {
+                            throw new Error('GATT server connection failed');
+                        }
+                        
+                        break;
+                    } catch (error) {
+                        retries--;
+                        console.log(`Connection attempt failed, retries left: ${retries}`, error);
+                        if (retries === 0) throw error;
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                    }
+                }
+                
+                // Step 3: Get service with delay
+                status.textContent = 'Getting service...';
+                await new Promise(resolve => setTimeout(resolve, 500));
                 service = await gattServer.getPrimaryService(SERVICE_UUID);
                 
+                // Step 4: Get characteristics
+                status.textContent = 'Getting characteristics...';
                 effectCharacteristic = await service.getCharacteristic(EFFECT_CHAR_UUID);
                 colorCharacteristic = await service.getCharacteristic(COLOR_CHAR_UUID);
                 brightnessCharacteristic = await service.getCharacteristic(BRIGHTNESS_CHAR_UUID);
                 speedCharacteristic = await service.getCharacteristic(SPEED_CHAR_UUID);
                 
+                // Step 5: Success
                 status.textContent = 'Connected to ESP32';
                 status.className = 'status connected';
                 btn.textContent = 'Disconnect';
@@ -423,6 +456,11 @@
                 status.className = 'status disconnected';
                 btn.textContent = 'Connect to ESP32';
                 btn.disabled = false;
+                
+                // Clean up on failure
+                if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+                    bluetoothDevice.gatt.disconnect();
+                }
             }
         }
 
