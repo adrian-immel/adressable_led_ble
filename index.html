@@ -1,715 +1,542 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ESP32 LED Party Controller</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0a0e1a" />
+<title>ESP32 LED Controller</title>
+<style>
+  :root {
+    --bg: #070a13;
+    --bg-2: #0d1220;
+    --panel: rgba(20, 27, 45, 0.85);
+    --panel-border: rgba(120, 160, 255, 0.14);
+    --text: #e8ecf8;
+    --muted: #8894b3;
+    --accent: #6c8cff;
+    --accent-2: #22d3ee;
+    --ok: #34d399;
+    --danger: #f87171;
+    --radius: 16px;
+    --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1100px 600px at 10% -10%, rgba(108, 140, 255, 0.20), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(34, 211, 238, 0.14), transparent 55%),
+      var(--bg);
+    display: flex; justify-content: center;
+    padding: 24px 16px 48px;
+  }
+  .app { width: 100%; max-width: 1080px; display: grid; gap: 18px; }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--muted); box-shadow: 0 0 0 4px rgba(136, 148, 179, 0.15);
+    transition: all .3s ease;
+  }
+  .brand .dot.on { background: var(--ok); box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.18), 0 0 18px var(--ok); }
+  h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: .3px; }
+  h1 span { color: var(--muted); font-weight: 500; font-size: .85rem; display: block; }
 
-        .container {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
-            padding: 30px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-            max-width: 800px;
-            width: 100%;
-            transition: all 0.3s ease;
-        }
+  .btn {
+    border: 1px solid var(--panel-border);
+    background: linear-gradient(180deg, rgba(108,140,255,.22), rgba(108,140,255,.08));
+    color: var(--text); font: inherit; font-weight: 600; font-size: .9rem;
+    padding: 11px 18px; border-radius: 12px; cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease, background .2s ease;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(108,140,255,.25); }
+  .btn:active:not(:disabled) { transform: translateY(0); }
+  .btn:focus-visible, .mode:focus-visible, .swatch:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent-2); outline-offset: 2px;
+  }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary {
+    background: linear-gradient(135deg, var(--accent), #4f46e5);
+    border-color: transparent; box-shadow: 0 10px 26px rgba(79, 70, 229, .35);
+  }
+  .btn.ok { background: linear-gradient(135deg, #10b981, #059669); border-color: transparent; }
+  .btn.danger { background: linear-gradient(135deg, #f43f5e, #b91c1c); border-color: transparent; }
+  .btn.ghost { background: rgba(255,255,255,.04); }
 
-        .container:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
-        }
+  .layout { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
 
-        h1 {
-            text-align: center;
-            color: #333;
-            margin-bottom: 30px;
-            font-size: 2.5rem;
-            background: linear-gradient(45deg, #667eea, #764ba2);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
+  .col { display: grid; gap: 18px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(12px);
+  }
+  .panel h2 {
+    font-size: .78rem; text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--muted); margin-bottom: 14px; font-weight: 700;
+  }
 
-        .status {
-            text-align: center;
-            padding: 15px;
-            margin-bottom: 20px;
-            border-radius: 10px;
-            font-weight: bold;
-            transition: all 0.3s ease;
-        }
+  .status-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .pill {
+    font-size: .78rem; font-weight: 700; padding: 6px 12px; border-radius: 999px;
+    background: rgba(248, 113, 113, .15); color: #fca5a5;
+    border: 1px solid rgba(248, 113, 113, .3);
+  }
+  .pill.connected { background: rgba(52, 211, 153, .14); color: #6ee7b7; border-color: rgba(52, 211, 153, .35); }
 
-        .status.disconnected {
-            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
-            color: white;
-        }
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .kv .cell { background: rgba(255,255,255,.03); border-radius: 10px; padding: 10px 12px; }
+  .kv .k { font-size: .68rem; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+  .kv .v { font-size: .95rem; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
-        .status.connected {
-            background: linear-gradient(45deg, #00d2d3, #54a0ff);
-            color: white;
-        }
+  .power { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-        .control-group {
-            margin-bottom: 25px;
-            padding: 20px;
-            background: rgba(248, 249, 250, 0.8);
-            border-radius: 15px;
-            border-left: 4px solid #667eea;
-        }
+  input[type="color"] {
+    width: 100%; height: 52px; border-radius: 12px; cursor: pointer;
+    border: 1px solid var(--panel-border); background: transparent; padding: 3px;
+  }
+  .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 12px; }
+  .swatch {
+    aspect-ratio: 1; border-radius: 10px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.12);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .swatch:hover { transform: scale(1.08); box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
 
-        .control-group h3 {
-            margin-bottom: 15px;
-            color: #333;
-            font-size: 1.2rem;
-        }
+  .field { margin-top: 16px; }
+  .field label {
+    display: flex; justify-content: space-between; font-size: .82rem;
+    color: var(--muted); margin-bottom: 8px; font-weight: 600;
+  }
+  .field label b { color: var(--text); font-variant-numeric: tabular-nums; }
+  input[type="range"] {
+    width: 100%; -webkit-appearance: none; appearance: none; height: 6px;
+    border-radius: 999px; background: rgba(255,255,255,.10); outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border: 2px solid #0b1020; cursor: pointer; box-shadow: 0 2px 10px rgba(108,140,255,.5);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border: 2px solid #0b1020; cursor: pointer;
+  }
+  input[type="range"]:disabled { opacity: .45; }
 
-        .button-group {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 15px;
-        }
+  .modes { display: grid; gap: 16px; }
+  .mode-group h3 {
+    font-size: .7rem; text-transform: uppercase; letter-spacing: 1.1px;
+    color: var(--muted); margin-bottom: 10px; font-weight: 700;
+  }
+  .mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+  .mode {
+    font: inherit; font-size: .8rem; font-weight: 600; color: var(--text);
+    padding: 11px 8px; border-radius: 11px; cursor: pointer; text-align: center;
+    background: rgba(255,255,255,.035);
+    border: 1px solid rgba(255,255,255,.07);
+    transition: all .15s ease;
+  }
+  .mode:hover:not(:disabled) { background: rgba(108,140,255,.14); border-color: rgba(108,140,255,.35); transform: translateY(-1px); }
+  .mode.active {
+    background: linear-gradient(135deg, rgba(108,140,255,.35), rgba(34,211,238,.22));
+    border-color: var(--accent-2);
+    box-shadow: 0 0 0 1px rgba(34,211,238,.35), 0 6px 18px rgba(34,211,238,.15);
+  }
+  .mode:disabled { opacity: .4; cursor: not-allowed; }
 
-        button {
-            padding: 12px 20px;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            background: linear-gradient(45deg, #667eea, #764ba2);
-            color: white;
-            flex: 1;
-            min-width: 120px;
-        }
+  .log {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem;
+    line-height: 1.55; max-height: 150px; overflow-y: auto;
+    background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.06);
+    border-radius: 10px; padding: 10px 12px;
+  }
+  .log-entry { white-space: pre-wrap; word-break: break-word; }
+  .log-entry .t { color: #4b5878; margin-right: 6px; }
+  .log-entry.info { color: #93c5fd; }
+  .log-entry.success { color: #6ee7b7; }
+  .log-entry.error { color: #fca5a5; }
+  .log-entry.tx { color: #c4b5fd; }
 
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
-        }
-
-        button:active {
-            transform: translateY(0);
-        }
-
-        button:disabled {
-            background: #ccc;
-            cursor: not-allowed;
-            transform: none;
-            box-shadow: none;
-        }
-
-        .connect-btn {
-            background: linear-gradient(45deg, #00d2d3, #54a0ff);
-            width: 100%;
-            margin-bottom: 20px;
-            font-size: 16px;
-            padding: 15px;
-        }
-
-        .power-buttons {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
-
-        .on-btn {
-            background: linear-gradient(45deg, #00d2d3, #54a0ff);
-        }
-
-        .off-btn {
-            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
-        }
-
-        .slider-container {
-            margin: 15px 0;
-        }
-
-        .slider-container label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-            color: #333;
-        }
-
-        .slider {
-            width: 100%;
-            height: 8px;
-            border-radius: 5px;
-            background: #ddd;
-            outline: none;
-            -webkit-appearance: none;
-            margin-bottom: 10px;
-        }
-
-        .slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: linear-gradient(45deg, #667eea, #764ba2);
-            cursor: pointer;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-        }
-
-        .slider::-moz-range-thumb {
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: linear-gradient(45deg, #667eea, #764ba2);
-            cursor: pointer;
-            border: none;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-        }
-
-        .color-picker {
-            width: 100%;
-            height: 50px;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            background: none;
-        }
-
-        .mode-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
-            gap: 8px;
-        }
-
-        .mode-btn {
-            min-width: auto;
-            padding: 8px 6px;
-            font-size: 10px;
-            text-align: center;
-            line-height: 1.2;
-        }
-
-        .mode-btn.active {
-            background: linear-gradient(45deg, #00d2d3, #54a0ff);
-            transform: translateY(-2px);
-            box-shadow: 0 8px 16px rgba(0, 210, 211, 0.3);
-        }
-
-        .value-display {
-            text-align: center;
-            font-weight: bold;
-            color: #667eea;
-            font-size: 14px;
-        }
-
-        .log {
-            margin-top: 20px;
-            padding: 15px;
-            background: #f8f9fa;
-            border-radius: 10px;
-            max-height: 150px;
-            overflow-y: auto;
-            font-family: 'Courier New', monospace;
-            font-size: 12px;
-            border: 1px solid #e9ecef;
-        }
-
-        .log-entry {
-            margin-bottom: 5px;
-            padding: 2px 0;
-        }
-
-        .log-entry.error {
-            color: #e74c3c;
-        }
-
-        .log-entry.success {
-            color: #27ae60;
-        }
-
-        .log-entry.info {
-            color: #3498db;
-        }
-
-        @media (max-width: 768px) {
-            .container {
-                padding: 20px;
-                margin: 10px;
-            }
-
-            h1 {
-                font-size: 2rem;
-            }
-
-            .button-group {
-                flex-direction: column;
-            }
-
-            button {
-                min-width: auto;
-            }
-
-            .power-buttons {
-                grid-template-columns: 1fr;
-            }
-
-            .mode-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-
-        /* Animations */
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-            100% { transform: scale(1); }
-        }
-
-        .pulse {
-            animation: pulse 2s infinite;
-        }
-
-        .fade-in {
-            animation: fadeIn 0.5s ease-in;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Special effect buttons */
-        .fire-btn {
-            background: linear-gradient(45deg, #ff4757, #ff3838);
-        }
-
-        .sparkle-btn {
-            background: linear-gradient(45deg, #ffa502, #ff6348);
-        }
-
-        .police-btn {
-            background: linear-gradient(45deg, #3742fa, #2f3542);
-        }
-
-        .wave-btn {
-            background: linear-gradient(45deg, #70a1ff, #5352ed);
-        }
-
-        .comet-btn {
-            background: linear-gradient(45deg, #7bed9f, #2ed573);
-        }
-
-        .breathe-btn {
-            background: linear-gradient(45deg, #a4b0be, #747d8c);
-        }
-
-        .twinkle-btn {
-            background: linear-gradient(45deg, #dda0dd, #9b59b6);
-        }
-
-        .gradient-btn {
-            background: linear-gradient(45deg, #ff9ff3, #f368e0);
-        }
-
-        .party-strobe-btn {
-            background: linear-gradient(45deg, #ff0844, #ffb199);
-            animation: flash 0.5s infinite;
-        }
-
-        .disco-btn {
-            background: linear-gradient(45deg, #ff9a9e, #fecfef, #fecfef, #ffc3a0);
-        }
-
-        .rave-btn {
-            background: linear-gradient(45deg, #a8edea, #fed6e3, #d299c2, #fef9d7);
-        }
-
-        .party-chase-btn {
-            background: linear-gradient(45deg, #667eea, #764ba2, #f093fb, #f5576c);
-        }
-
-        .rainbow-chase-btn {
-            background: linear-gradient(45deg, #ff9a9e, #fecfef, #fecfef, #ffc3a0);
-            animation: rainbow-shift 3s linear infinite;
-        }
-
-        .gradient-twinkle-btn {
-            background: linear-gradient(45deg, #667eea, #764ba2, #f093fb, #f5576c);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .gradient-twinkle-btn::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: radial-gradient(circle, rgba(255,255,255,0.3) 1px, transparent 1px);
-            background-size: 20px 20px;
-            animation: twinkle 2s linear infinite;
-        }
-
-        @keyframes rainbow-shift {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-
-        @keyframes twinkle {
-            0%, 100% { opacity: 0; }
-            50% { opacity: 1; }
-        }
-
-        @keyframes flash {
-            0%, 50% { opacity: 1; }
-            51%, 100% { opacity: 0.7; }
-        }
-
-        .party-section {
-            border-left: 4px solid #ff6b6b;
-        }
-
-        .party-section h3 {
-            color: #ff6b6b;
-        }
-    </style>
+  .hidden { display: none !important; }
+  .notice {
+    padding: 14px; border-radius: 12px; font-size: .85rem; line-height: 1.5;
+    background: rgba(248, 113, 113, .1); border: 1px solid rgba(248, 113, 113, .3); color: #fecaca;
+  }
+</style>
 </head>
 <body>
-<div class="container fade-in">
-    <h1>🎉 ESP32 LED Party Controller</h1>
-
-    <div id="status" class="status disconnected">
-        Disconnected - Click Connect to start
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="dot" id="dot"></div>
+      <h1>ESP32 LED Controller <span>WS2812B · 38 LEDs · BLE</span></h1>
     </div>
+    <button class="btn primary" id="connectBtn">Connect</button>
+  </header>
 
-    <button id="connectBtn" class="connect-btn">
-        🔗 Connect to ESP32
-    </button>
+  <div class="notice hidden" id="unsupported">
+    Web Bluetooth is not available in this browser. Use Chrome, Edge or Opera on
+    desktop/Android and serve this page over HTTPS or localhost.
+  </div>
 
-    <div class="control-group">
-        <h3>⚡ Power Control</h3>
-        <div class="power-buttons">
-            <button id="onBtn" class="on-btn" disabled>🟢 Turn ON</button>
-            <button id="offBtn" class="off-btn" disabled>🔴 Turn OFF</button>
+  <div class="layout" id="appBody">
+    <!-- LEFT COLUMN -->
+    <div class="col">
+      <section class="panel">
+        <h2>Device</h2>
+        <div class="status-row">
+          <span class="pill" id="statusPill">Disconnected</span>
+          <button class="btn ghost" id="statusBtn" disabled>Refresh</button>
         </div>
-    </div>
-
-    <div class="control-group">
-        <h3>🎨 Color Control</h3>
-        <input type="color" id="colorPicker" class="color-picker" value="#ff0000" disabled>
-        <div class="button-group">
-            <button id="redBtn" disabled>🔴 Red</button>
-            <button id="greenBtn" disabled>🟢 Green</button>
-            <button id="blueBtn" disabled>🔵 Blue</button>
-            <button id="whiteBtn" disabled>⚪ White</button>
+        <div class="power">
+          <button class="btn ok" id="onBtn" disabled>Power On</button>
+          <button class="btn danger" id="offBtn" disabled>Power Off</button>
         </div>
-    </div>
-
-    <div class="control-group">
-        <h3>💡 Brightness</h3>
-        <div class="slider-container">
-            <label for="brightnessSlider">Brightness: <span id="brightnessValue">50</span></label>
-            <input type="range" id="brightnessSlider" class="slider" min="0" max="255" value="50" disabled>
+        <div class="kv">
+          <div class="cell"><div class="k">Mode</div><div class="v" id="curMode">—</div></div>
+          <div class="cell"><div class="k">State</div><div class="v" id="curState">—</div></div>
+          <div class="cell"><div class="k">Brightness</div><div class="v" id="curBrightness">—</div></div>
+          <div class="cell"><div class="k">Speed</div><div class="v" id="curSpeed">—</div></div>
         </div>
-    </div>
-
-    <div class="control-group">
-        <h3>⚡ Animation Speed</h3>
-        <div class="slider-container">
-            <label for="speedSlider">Speed: <span id="speedValue">50</span></label>
-            <input type="range" id="speedSlider" class="slider" min="1" max="100" value="50" disabled>
+        <div class="field" style="margin-top:14px">
+          <button class="btn ghost" id="clearBtn" disabled style="width:100%">Clear Strip</button>
         </div>
-    </div>
+      </section>
 
-    <div class="control-group">
-        <h3>🎭 Classic Effects</h3>
-        <div class="mode-grid">
-            <button class="mode-btn active" data-mode="0" disabled>Static</button>
-            <button class="mode-btn" data-mode="1" disabled>Rainbow</button>
-            <button class="mode-btn" data-mode="2" disabled>Fade</button>
-            <button class="mode-btn" data-mode="3" disabled>Chase</button>
-            <button class="mode-btn" data-mode="4" disabled>Strobe</button>
-            <button class="mode-btn" data-mode="5" disabled>Theater</button>
-            <button class="mode-btn fire-btn" data-mode="6" disabled>🔥 Fire</button>
-            <button class="mode-btn wave-btn" data-mode="7" disabled>🌊 Wave</button>
-            <button class="mode-btn sparkle-btn" data-mode="8" disabled>✨ Sparkle</button>
-            <button class="mode-btn comet-btn" data-mode="9" disabled>☄️ Comet</button>
-            <button class="mode-btn breathe-btn" data-mode="10" disabled>💨 Breathe</button>
-            <button class="mode-btn twinkle-btn" data-mode="11" disabled>⭐ Twinkle</button>
-            <button class="mode-btn police-btn" data-mode="12" disabled>🚔 Police</button>
-            <button class="mode-btn gradient-btn" data-mode="13" disabled>🎨 Gradient</button>
+      <section class="panel">
+        <h2>Color &amp; Brightness</h2>
+        <input type="color" id="colorPicker" value="#ff2d55" disabled aria-label="Pick a color" />
+        <div class="swatches" id="swatches"></div>
+        <div class="field">
+          <label for="brightnessSlider">Brightness <b id="brightnessValue">50</b></label>
+          <input type="range" id="brightnessSlider" min="0" max="255" value="50" disabled />
         </div>
-    </div>
-
-    <div class="control-group party-section">
-        <h3>🎉 Party Effects</h3>
-        <div class="mode-grid">
-            <button class="mode-btn party-strobe-btn" data-mode="14" disabled>💥 Party Strobe</button>
-            <button class="mode-btn disco-btn" data-mode="15" disabled>🕺 Disco</button>
-            <button class="mode-btn rave-btn" data-mode="16" disabled>🎵 Rave</button>
-            <button class="mode-btn party-chase-btn" data-mode="17" disabled>🌈 Party Chase</button>
-            <button class="mode-btn rainbow-chase-btn" data-mode="18" disabled>🌊 Rainbow Chase</button>
-            <button class="mode-btn gradient-twinkle-btn" data-mode="19" disabled>✨ Gradient Twinkle</button>
+        <div class="field">
+          <label for="speedSlider">Animation speed <b id="speedValue">50</b></label>
+          <input type="range" id="speedSlider" min="1" max="100" value="50" disabled />
         </div>
-    </div>
->
-
-    <div class="control-group">
-        <h3>🛠️ Utilities</h3>
-        <div class="button-group">
-            <button id="clearBtn" disabled>🧹 Clear</button>
-            <button id="statusBtn" disabled>📊 Status</button>
-        </div>
+      </section>
     </div>
 
-    <div id="log" class="log">
-        <div class="log-entry info">Ready to connect...</div>
+    <!-- RIGHT COLUMN -->
+    <div class="col">
+      <section class="panel">
+        <h2>Animation Modes</h2>
+        <div class="modes" id="modes"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Log</h2>
+        <div class="log" id="log" aria-live="polite"></div>
+      </section>
     </div>
+  </div>
 </div>
 
 <script>
-    class ESP32Controller {
-        constructor() {
-            this.device = null;
-            this.characteristic = null;
-            this.connected = false;
-            this.serviceUUID = '12345678-1234-1234-1234-123456789abc';
-            this.characteristicUUID = '87654321-4321-4321-4321-cba987654321';
-            this.currentMode = 0;
+'use strict';
 
-            this.initializeEventListeners();
-            this.updateStatus('Ready to connect...');
-        }
+const SERVICE_UUID = '12345678-1234-1234-1234-123456789abc';
+const CHAR_UUID    = '87654321-4321-4321-4321-cba987654321';
 
-        initializeEventListeners() {
-            // Connect button
-            document.getElementById('connectBtn').addEventListener('click', () => this.connect());
+const MODE_GROUPS = [
+  {
+    title: 'Classic',
+    modes: [
+      [0, 'Static'], [1, 'Rainbow'], [2, 'Fade'], [3, 'Chase'],
+      [4, 'Strobe'], [5, 'Theater'], [6, 'Fire'], [7, 'Wave'],
+      [8, 'Sparkle'], [9, 'Comet'], [10, 'Breathe'], [11, 'Twinkle'],
+      [12, 'Police'], [13, 'Gradient'],
+    ],
+  },
+  {
+    title: 'Party',
+    modes: [
+      [14, 'Party Strobe'], [15, 'Disco'], [16, 'Rave'],
+      [17, 'Party Chase'], [18, 'Rainbow Chase'], [19, 'Gradient Twinkle'],
+    ],
+  },
+  {
+    title: 'Ambient',
+    modes: [
+      [20, 'Color Wipe'], [21, 'Ocean'], [22, 'Plasma'], [23, 'Fireworks'],
+    ],
+  },
+];
+const MODE_NAMES = Object.fromEntries(MODE_GROUPS.flatMap(g => g.modes));
 
-            // Power buttons
-            document.getElementById('onBtn').addEventListener('click', () => this.sendCommand('ON'));
-            document.getElementById('offBtn').addEventListener('click', () => this.sendCommand('OFF'));
+const COLORS = [
+  '#ff2d55', '#ff7f50', '#ffd60a', '#34c759',
+  '#00c2ff', '#5e5ce6', '#bf5af2', '#ff69b4',
+  '#00ffa3', '#00d1b2', '#ff9f0a', '#ffffff',
+];
 
-            // Color controls
-            document.getElementById('colorPicker').addEventListener('change', (e) => this.setColor(e.target.value));
-            document.getElementById('redBtn').addEventListener('click', () => this.setColorRGB(255, 0, 0));
-            document.getElementById('greenBtn').addEventListener('click', () => this.setColorRGB(0, 255, 0));
-            document.getElementById('blueBtn').addEventListener('click', () => this.setColorRGB(0, 0, 255));
-            document.getElementById('whiteBtn').addEventListener('click', () => this.setColorRGB(255, 255, 255));
+const $ = id => document.getElementById(id);
 
-            // Sliders
-            document.getElementById('brightnessSlider').addEventListener('input', (e) => {
-                document.getElementById('brightnessValue').textContent = e.target.value;
-                this.setBrightness(e.target.value);
-            });
+class LedController {
+  constructor() {
+    this.device = null;
+    this.characteristic = null;
+    this.connected = false;
+    this.pendingWrites = Promise.resolve();
+    this.state = { mode: 0, brightness: 50, speed: 50, color: [255, 45, 85], running: true };
+    this.buildUi();
+    this.bind();
+    this.log('Ready. Click Connect to pair with the ESP32.', 'info');
+  }
 
-            document.getElementById('speedSlider').addEventListener('input', (e) => {
-                document.getElementById('speedValue').textContent = e.target.value;
-                this.setSpeed(e.target.value);
-            });
-
-            // Mode buttons
-            document.querySelectorAll('.mode-btn').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    const mode = e.target.dataset.mode;
-                    this.setMode(mode);
-                    this.updateModeButtons(mode);
-                });
-            });
-
-            // Utility buttons
-            document.getElementById('clearBtn').addEventListener('click', () => this.sendCommand('CLEAR'));
-            document.getElementById('statusBtn').addEventListener('click', () => this.sendCommand('STATUS'));
-        }
-
-        async connect() {
-            try {
-                this.log('Requesting Bluetooth Device...', 'info');
-
-                this.device = await navigator.bluetooth.requestDevice({
-                    filters: [{ name: 'ESP32-LED-Controller' }],
-                    optionalServices: [this.serviceUUID]
-                });
-
-                this.log(`Connecting to ${this.device.name}...`, 'info');
-
-                const server = await this.device.gatt.connect();
-                const service = await server.getPrimaryService(this.serviceUUID);
-                this.characteristic = await service.getCharacteristic(this.characteristicUUID);
-
-                // Enable notifications
-                await this.characteristic.startNotifications();
-                this.characteristic.addEventListener('characteristicvaluechanged', (event) => {
-                    const value = new TextDecoder().decode(event.target.value);
-                    this.log(`Received: ${value}`, 'success');
-                    this.parseStatus(value);
-                });
-
-                this.connected = true;
-                this.updateConnectionState();
-                this.log('Successfully connected!', 'success');
-
-                // Get initial status
-                setTimeout(() => this.sendCommand('STATUS'), 1000);
-
-            } catch (error) {
-                this.log(`Connection failed: ${error.message}`, 'error');
-                console.error('Connection failed:', error);
-            }
-        }
-
-        async sendCommand(command) {
-            if (!this.connected || !this.characteristic) {
-                this.log('Not connected to device', 'error');
-                return;
-            }
-
-            try {
-                const encoder = new TextEncoder();
-                await this.characteristic.writeValue(encoder.encode(command));
-                this.log(`Sent: ${command}`, 'info');
-            } catch (error) {
-                this.log(`Send failed: ${error.message}`, 'error');
-            }
-        }
-
-        setColor(hexColor) {
-            const r = parseInt(hexColor.substr(1, 2), 16);
-            const g = parseInt(hexColor.substr(3, 2), 16);
-            const b = parseInt(hexColor.substr(5, 2), 16);
-            this.setColorRGB(r, g, b);
-        }
-
-        setColorRGB(r, g, b) {
-            this.sendCommand(`COLOR:${r},${g},${b}`);
-        }
-
-        setBrightness(value) {
-            this.sendCommand(`BRIGHTNESS:${value}`);
-        }
-
-        setSpeed(value) {
-            this.sendCommand(`SPEED:${value}`);
-        }
-
-        setMode(mode) {
-            this.currentMode = parseInt(mode);
-            this.sendCommand(`MODE:${mode}`);
-        }
-
-        updateModeButtons(activeMode) {
-            document.querySelectorAll('.mode-btn').forEach(btn => {
-                btn.classList.remove('active');
-                if (btn.dataset.mode === activeMode) {
-                    btn.classList.add('active');
-                }
-            });
-        }
-
-        parseStatus(statusString) {
-            // Parse status like: "MODE:1,BRIGHTNESS:100,SPEED:50,STATE:ON,COLOR:255,0,0"
-            const parts = statusString.split(',');
-            parts.forEach(part => {
-                const [key, ...valueParts] = part.split(':');
-                const value = valueParts.join(':');
-
-                switch(key) {
-                    case 'MODE':
-                        this.currentMode = parseInt(value);
-                        this.updateModeButtons(value);
-                        break;
-                    case 'BRIGHTNESS':
-                        document.getElementById('brightnessSlider').value = value;
-                        document.getElementById('brightnessValue').textContent = value;
-                        break;
-                    case 'SPEED':
-                        document.getElementById('speedSlider').value = value;
-                        document.getElementById('speedValue').textContent = value;
-                        break;
-                    case 'COLOR':
-                        const colorValues = value.split(',');
-                        if (colorValues.length >= 3) {
-                            const r = parseInt(colorValues[0]).toString(16).padStart(2, '0');
-                            const g = parseInt(colorValues[1]).toString(16).padStart(2, '0');
-                            const b = parseInt(colorValues[2]).toString(16).padStart(2, '0');
-                            document.getElementById('colorPicker').value = `#${r}${g}${b}`;
-                        }
-                        break;
-                }
-            });
-        }
-
-        updateConnectionState() {
-            const statusElement = document.getElementById('status');
-            const connectBtn = document.getElementById('connectBtn');
-            const controls = document.querySelectorAll('button:not(#connectBtn), input');
-
-            if (this.connected) {
-                statusElement.className = 'status connected pulse';
-                statusElement.textContent = `Connected to ${this.device ? this.device.name : 'ESP32'}`;
-                connectBtn.textContent = '🔗 Connected';
-                connectBtn.disabled = true;
-
-                controls.forEach(control => control.disabled = false);
-            } else {
-                statusElement.className = 'status disconnected';
-                statusElement.textContent = 'Disconnected - Click Connect to start';
-                connectBtn.textContent = '🔗 Connect to ESP32';
-                connectBtn.disabled = false;
-
-                controls.forEach(control => control.disabled = true);
-            }
-        }
-
-        updateStatus(message) {
-            this.log(message, 'info');
-        }
-
-        log(message, type = 'info') {
-            const logElement = document.getElementById('log');
-            const entry = document.createElement('div');
-            entry.className = `log-entry ${type}`;
-            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
-
-            logElement.appendChild(entry);
-            logElement.scrollTop = logElement.scrollHeight;
-
-            // Keep only last 50 entries
-            while (logElement.children.length > 50) {
-                logElement.removeChild(logElement.firstChild);
-            }
-        }
+  // ---------------------------------------------------------------- UI setup
+  buildUi() {
+    const swatches = $('swatches');
+    for (const hex of COLORS) {
+      const b = document.createElement('button');
+      b.className = 'swatch';
+      b.type = 'button';
+      b.style.background = hex;
+      b.title = hex;
+      b.setAttribute('aria-label', `Set color ${hex}`);
+      b.dataset.color = hex;
+      swatches.appendChild(b);
     }
 
-    // Check for Web Bluetooth support
-    if ('bluetooth' in navigator) {
-        const controller = new ESP32Controller();
-    } else {
-        document.querySelector('.container').innerHTML = `
-                <h1>⚠️ Bluetooth Not Supported</h1>
-                <p style="text-align: center; color: #666; margin-top: 20px;">
-                    Your browser doesn't support Web Bluetooth API.<br>
-                    Please use Chrome, Edge, or Opera on desktop/Android.
-                </p>
-            `;
+    const container = $('modes');
+    for (const group of MODE_GROUPS) {
+      const wrap = document.createElement('div');
+      wrap.className = 'mode-group';
+      const h3 = document.createElement('h3');
+      h3.textContent = group.title;
+      wrap.appendChild(h3);
+      const grid = document.createElement('div');
+      grid.className = 'mode-grid';
+      for (const [id, name] of group.modes) {
+        const b = document.createElement('button');
+        b.className = 'mode';
+        b.type = 'button';
+        b.disabled = true;
+        b.dataset.mode = id;
+        b.textContent = name;
+        grid.appendChild(b);
+      }
+      wrap.appendChild(grid);
+      container.appendChild(wrap);
     }
+  }
+
+  bind() {
+    $('connectBtn').addEventListener('click', () => this.connect());
+    $('onBtn').addEventListener('click', () => this.send('ON'));
+    $('offBtn').addEventListener('click', () => this.send('OFF'));
+    $('clearBtn').addEventListener('click', () => this.send('CLEAR'));
+    $('statusBtn').addEventListener('click', () => this.send('STATUS'));
+
+    $('swatches').addEventListener('click', e => {
+      const el = e.target.closest('.swatch');
+      if (!el) return;
+      this.applyColor(el.dataset.color);
+    });
+    $('colorPicker').addEventListener('input', e => this.applyColor(e.target.value));
+
+    let brightTimer = null;
+    $('brightnessSlider').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      $('brightnessValue').textContent = v;
+      clearTimeout(brightTimer);
+      brightTimer = setTimeout(() => this.send(`BRIGHTNESS:${v}`), 60);
+    });
+
+    let speedTimer = null;
+    $('speedSlider').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      $('speedValue').textContent = v;
+      clearTimeout(speedTimer);
+      speedTimer = setTimeout(() => this.send(`SPEED:${v}`), 60);
+    });
+
+    $('modes').addEventListener('click', e => {
+      const el = e.target.closest('.mode');
+      if (!el || el.disabled) return;
+      this.selectMode(Number(el.dataset.mode));
+      this.send(`MODE:${el.dataset.mode}`);
+    });
+  }
+
+  // ------------------------------------------------------------- Connection
+  async connect() {
+    if (!('bluetooth' in navigator)) return;
+    try {
+      this.log('Requesting Bluetooth device…', 'info');
+      this.device = await navigator.bluetooth.requestDevice({
+        filters: [{ name: 'ESP32-LED-Controller' }],
+        optionalServices: [SERVICE_UUID],
+      });
+      this.device.addEventListener('gattserverdisconnected', () => this.onDisconnected());
+
+      this.log(`Connecting to ${this.device.name}…`, 'info');
+      const server = await this.device.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      this.characteristic = await service.getCharacteristic(CHAR_UUID);
+
+      this.characteristic.addEventListener('characteristicvaluechanged', e => {
+        const text = new TextDecoder().decode(e.target.value);
+        this.log(`RX: ${text}`, 'success');
+        this.parseStatus(text);
+      });
+      await this.characteristic.startNotifications();
+
+      this.connected = true;
+      this.setConnectedUi(true);
+      this.log('Connected.', 'success');
+      await this.send('STATUS');
+    } catch (err) {
+      this.log(`Connection failed: ${err.message}`, 'error');
+      this.connected = false;
+      this.setConnectedUi(false);
+    }
+  }
+
+  onDisconnected() {
+    this.connected = false;
+    this.characteristic = null;
+    this.setConnectedUi(false);
+    this.log('Device disconnected.', 'error');
+  }
+
+  setConnectedUi(on) {
+    $('dot').classList.toggle('on', on);
+    $('statusPill').textContent = on ? 'Connected' : 'Disconnected';
+    $('statusPill').classList.toggle('connected', on);
+    $('connectBtn').textContent = on ? 'Disconnect' : 'Connect';
+    $('connectBtn').onclick = on ? () => this.disconnect() : () => this.connect();
+
+    const controls = [
+      'onBtn', 'offBtn', 'clearBtn', 'statusBtn', 'colorPicker',
+      'brightnessSlider', 'speedSlider',
+    ];
+    for (const id of controls) $(id).disabled = !on;
+    document.querySelectorAll('.mode').forEach(b => (b.disabled = !on));
+  }
+
+  disconnect() {
+    if (this.device?.gatt?.connected) this.device.gatt.disconnect();
+  }
+
+  // ---------------------------------------------------------------- Commands
+  async send(command) {
+    if (!this.connected || !this.characteristic) {
+      this.log('Not connected.', 'error');
+      return;
+    }
+    // Serialize writes so rapid slider changes never overlap.
+    this.pendingWrites = this.pendingWrites.then(async () => {
+      try {
+        await this.characteristic.writeValue(new TextEncoder().encode(command));
+        this.log(`TX: ${command}`, 'tx');
+      } catch (err) {
+        this.log(`Write failed: ${err.message}`, 'error');
+      }
+    });
+    return this.pendingWrites;
+  }
+
+  applyColor(hex) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    $('colorPicker').value = hex;
+    this.state.color = [r, g, b];
+    this.send(`COLOR:${r},${g},${b}`);
+  }
+
+  selectMode(mode) {
+    this.state.mode = mode;
+    document.querySelectorAll('.mode').forEach(el => {
+      el.classList.toggle('active', Number(el.dataset.mode) === mode);
+    });
+  }
+
+  // ------------------------------------------------------------ Status sync
+  parseStatus(text) {
+    // Format: MODE:1,BRIGHTNESS:100,SPEED:50,STATE:ON,COLOR:255,0,0
+    const fields = {};
+    let currentKey = null;
+    for (const part of text.split(',')) {
+      if (part.includes(':')) {
+        const idx = part.indexOf(':');
+        currentKey = part.slice(0, idx).trim();
+        fields[currentKey] = part.slice(idx + 1).trim();
+      } else if (currentKey) {
+        fields[currentKey] = `${fields[currentKey]},${part.trim()}`;
+      }
+    }
+
+    if (fields.MODE !== undefined) this.selectMode(Number(fields.MODE));
+    if (fields.BRIGHTNESS !== undefined) {
+      const v = Number(fields.BRIGHTNESS);
+      this.state.brightness = v;
+      $('brightnessSlider').value = v;
+      $('brightnessValue').textContent = v;
+    }
+    if (fields.SPEED !== undefined) {
+      const v = Number(fields.SPEED);
+      this.state.speed = v;
+      $('speedSlider').value = v;
+      $('speedValue').textContent = v;
+    }
+    if (fields.STATE !== undefined) {
+      this.state.running = fields.STATE === 'ON';
+    }
+    if (fields.COLOR !== undefined) {
+      const [r, g, b] = fields.COLOR.split(',').map(Number);
+      if ([r, g, b].every(n => Number.isFinite(n))) {
+        this.state.color = [r, g, b];
+        const hex = '#' + [r, g, b].map(n => n.toString(16).padStart(2, '0')).join('');
+        $('colorPicker').value = hex;
+      }
+    }
+
+    $('curMode').textContent = MODE_NAMES[this.state.mode] ?? `Mode ${this.state.mode}`;
+    $('curState').textContent = this.state.running ? 'On' : 'Off';
+    $('curBrightness').textContent = this.state.brightness;
+    $('curSpeed').textContent = this.state.speed;
+  }
+
+  // --------------------------------------------------------------------- Log
+  log(message, kind = 'info') {
+    const el = document.createElement('div');
+    el.className = `log-entry ${kind}`;
+    const time = new Date().toLocaleTimeString([], { hour12: false });
+    const t = document.createElement('span');
+    t.className = 't';
+    t.textContent = time;
+    el.appendChild(t);
+    el.appendChild(document.createTextNode(message));
+
+    const log = $('log');
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+    while (log.children.length > 80) log.removeChild(log.firstChild);
+  }
+}
+
+if ('bluetooth' in navigator) {
+  new LedController();
+} else {
+  $('unsupported').classList.remove('hidden');
+  $('appBody').classList.add('hidden');
+  $('connectBtn').disabled = true;
+}
 </script>
 </body>
 </html>
