@@ -470,23 +470,32 @@ void AnimationEngine::animFireworks() {
 // Cat-ear specific effects
 // ---------------------------------------------------------------------------
 void AnimationEngine::animEarsAlternate() {
-  // Left and right ears alternate colors (classic cat-ear look).
-  const CRGB other = toggle_ ? params_.color : wheel(static_cast<uint8_t>(hue_ + 128));
+  // First half of the strip (left ear) and second half (right ear)
+  // alternate colors. The 7 headband LEDs in the middle get a dim accent.
+  const CRGB earA = params_.color;
+  const CRGB earB = toggle_ ? params_.color : wheel(static_cast<uint8_t>(hue_ + 128));
+  const CRGB band = wheel(static_cast<uint8_t>(hue_ + 64));
   for (uint8_t i = 0; i < NUM_LEDS; ++i) {
-    leds_[i] = isLeftEar(i) ? params_.color : other;
+    if (isHeadband(i)) {
+      leds_[i] = band;
+      leds_[i].nscale8(110);
+    } else {
+      leds_[i] = isLeftEar(i) ? earA : earB;
+    }
   }
   toggle_ = !toggle_;
   if (!toggle_) hue_ += 12;
 }
 
 void AnimationEngine::animEarsPulse() {
-  // Each ear's strip pulses from one side to the other; right ear slightly
-  // out of phase. The LEDs run across the ear, not from its center.
+  // Each segment pulses along its own run: the two ears run side to side,
+  // the headband sweeps between them. Right ear slightly out of phase.
   const uint8_t breath = beatsin8(18, 0, 255);
   for (uint8_t i = 0; i < NUM_LEDS; ++i) {
-    const uint8_t across = acrossEar(i);
-    const uint8_t phase = static_cast<uint8_t>(breath + (earOf(i) ? 64 : 0));
-    const uint8_t wave = sin8(static_cast<uint8_t>(phase + across));
+    const uint8_t seg = segmentOf(i);
+    const uint8_t across = acrossSegment(i);
+    const uint8_t offset = seg == 0 ? 0 : (seg == 1 ? 32 : 64);
+    const uint8_t wave = sin8(static_cast<uint8_t>(breath + offset + across));
     leds_[i] = params_.color;
     leds_[i].nscale8(wave);
   }

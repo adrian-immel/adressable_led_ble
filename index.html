@@ -402,7 +402,17 @@ const BLE = {
   NAME: 'ESP32-LED-Controller',
 };
 const LED_COUNT = 38;
-const LEDS_PER_EAR = 19;
+// Physical strip layout (one continuous run):
+//   0..15  left ear  (16 LEDs across the ear)
+//   16..22 headband  (7 LEDs between the ears)
+//   23..37 right ear (15 LEDs across the ear)
+// Ear effects treat the strip as two halves: 0..18 = ear 1, 19..37 = ear 2.
+const LEDS_LEFT_EAR = 16;
+const LEDS_HEADBAND = 7;
+const LEDS_RIGHT_EAR = LED_COUNT - LEDS_LEFT_EAR - LEDS_HEADBAND;
+const EAR_HALF = LED_COUNT / 2;
+const HEADBAND_FIRST = LEDS_LEFT_EAR;
+const HEADBAND_LAST = HEADBAND_FIRST + LEDS_HEADBAND - 1;
 
 const MODE_GROUPS = [
   {
@@ -484,10 +494,9 @@ function heatColor(v) {
 }
 
 /* ======================================================================== preview
- * SVG cat-ear preview. Two upward-pointing ears. Each ear carries a 19-LED
- * strip that runs straight across the ear from one side to the other
- * (inner side -> outer side), matching the firmware layout: left ear = 0..18,
- * right ear = 19..37. The LEDs are NOT arranged along the ear tip or center.
+ * SVG cat-ear preview. One continuous 38-LED strip: 16 LEDs across the left
+ * ear, 7 LEDs along the headband between the ears, 15 LEDs across the right
+ * ear. Ear effects use the first/second half split (0..18 / 19..37).
  */
 const Preview = {
   svg: null, leds: [], positions: [],
@@ -498,9 +507,11 @@ const Preview = {
    * outward, like a headband pair of cat ears. `row` is the height fraction
    * (0 = base, 1 = tip) where the LED strip crosses the ear. */
   EARS: [
-    { inner: [302, 196], tip: [220, 16], outer: [88, 196], row: 0.24 },    // left
-    { inner: [338, 196], tip: [420, 16], outer: [552, 196], row: 0.24 },   // right
+    { inner: [262, 190], tip: [186, 16], outer: [62, 190], row: 0.24 },    // left
+    { inner: [378, 190], tip: [454, 16], outer: [578, 190], row: 0.24 },   // right
   ],
+  /* Headband arc between the two inner ear bases; 7 LEDs sit on it. */
+  BAND: { from: [262, 190], ctrl: [320, 218], to: [378, 190] },
 
   init() {
     this.svg = $('ears');
@@ -521,6 +532,20 @@ const Preview = {
     for (let i = 0; i < n; i++) {
       const f = i / (n - 1);
       out.push({ x: ix + (ox - ix) * f, y });
+    }
+    return out;
+  },
+
+  /* Sample n points along the quadratic headband arc between the ears. */
+  sampleBand(band, n) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const f = i / (n - 1);
+      const a = (1 - f) * (1 - f), b = 2 * (1 - f) * f, c = f * f;
+      out.push({
+        x: a * band.from[0] + b * band.ctrl[0] + c * band.to[0],
+        y: a * band.from[1] + b * band.ctrl[1] + c * band.to[1],
+      });
     }
     return out;
   },
@@ -550,7 +575,7 @@ const Preview = {
     // Headband arc behind the ears
     const band = document.createElementNS(NS, 'path');
     band.setAttribute('class', 'headband');
-    band.setAttribute('d', 'M 88 198 Q 320 232 552 198');
+    band.setAttribute('d', 'M 62 190 Q 320 250 578 190');
     svg.appendChild(band);
 
     // Ear silhouettes (soft rounded tip, gently curved base)
@@ -592,21 +617,26 @@ const Preview = {
     ledsGroup.setAttribute('filter', 'url(#glow)');
     svg.appendChild(ledsGroup);
 
+    // Three physical segments, in strip order.
+    const segments = [
+      { pts: this.sampleEar(this.EARS[0], LEDS_LEFT_EAR) },
+      { pts: this.sampleBand(this.BAND, LEDS_HEADBAND) },
+      { pts: this.sampleEar(this.EARS[1], LEDS_RIGHT_EAR) },
+    ];
+
     this.positions = [];
     this.leds = [];
-    for (const ear of this.EARS) {
-      const pts = this.sampleEar(ear, LEDS_PER_EAR);
-
+    for (const seg of segments) {
       // Faint strip backing behind the LED row.
       const strip = document.createElementNS(NS, 'line');
       strip.setAttribute('class', 'led-strip');
-      strip.setAttribute('x1', pts[0].x.toFixed(1));
-      strip.setAttribute('y1', pts[0].y.toFixed(1));
-      strip.setAttribute('x2', pts[pts.length - 1].x.toFixed(1));
-      strip.setAttribute('y2', pts[pts.length - 1].y.toFixed(1));
+      strip.setAttribute('x1', seg.pts[0].x.toFixed(1));
+      strip.setAttribute('y1', seg.pts[0].y.toFixed(1));
+      strip.setAttribute('x2', seg.pts[seg.pts.length - 1].x.toFixed(1));
+      strip.setAttribute('y2', seg.pts[seg.pts.length - 1].y.toFixed(1));
       svg.insertBefore(strip, ledsGroup);
 
-      for (const p of pts) {
+      for (const p of seg.pts) {
         const c = document.createElementNS(NS, 'circle');
         c.setAttribute('class', 'led');
         c.setAttribute('cx', p.x.toFixed(1));
@@ -617,25 +647,22 @@ const Preview = {
         this.positions.push(p);
         this.leds.push(c);
       }
-
-      // Small index markers at both ends of the strip.
-      const first = pts[0], last = pts[pts.length - 1];
-      const l1 = document.createElementNS(NS, 'text');
-      l1.setAttribute('class', 'led-end');
-      l1.setAttribute('x', (first.x + (first.x < last.x ? -8 : 8)).toFixed(1));
-      l1.setAttribute('y', (first.y + 3).toFixed(1));
-      l1.setAttribute('text-anchor', first.x < last.x ? 'end' : 'start');
-      l1.textContent = '0';
-      svg.appendChild(l1);
-
-      const l2 = document.createElementNS(NS, 'text');
-      l2.setAttribute('class', 'led-end');
-      l2.setAttribute('x', (last.x + (last.x < first.x ? -8 : 8)).toFixed(1));
-      l2.setAttribute('y', (last.y + 3).toFixed(1));
-      l2.setAttribute('text-anchor', last.x < first.x ? 'end' : 'start');
-      l2.textContent = '18';
-      svg.appendChild(l2);
     }
+
+    // Index markers at the strip ends (0 and 37).
+    const first = this.positions[0];
+    const last = this.positions[this.positions.length - 1];
+    const marker = (p, text, anchor, dx) => {
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('class', 'led-end');
+      t.setAttribute('x', (p.x + dx).toFixed(1));
+      t.setAttribute('y', (p.y + 3).toFixed(1));
+      t.setAttribute('text-anchor', anchor);
+      t.textContent = text;
+      svg.appendChild(t);
+    };
+    marker(first, '0', 'end', -9);
+    marker(last, '37', 'start', 9);
   },
 
   loop(now) {
@@ -779,13 +806,21 @@ const Preview = {
         return [0, 0, 0];
       }
       case 24: {
+        // Ears alternate (first half vs second half); headband gets a dim accent.
+        if (i >= HEADBAND_FIRST && i <= HEADBAND_LAST) {
+          return scale(hsvToRgb((t * 40 + 64) % 360, 1, 1), 0.43);
+        }
         const left = Math.floor(t * 2.4) % 2 === 0;
-        return (i < n / 2) === left ? c : hsvToRgb((t * 40 + 180) % 360, 1, 1);
+        return (i < EAR_HALF) === left ? c : hsvToRgb((t * 40 + 180) % 360, 1, 1);
       }
       case 25: {
-        const p = i % (n / 2);
-        const phase = t * 2.2 + (i >= n / 2 ? 0.9 : 0);
-        const wave = 0.5 + 0.5 * Math.sin(phase + p * 0.42);
+        // Pulse along each segment; right ear slightly out of phase.
+        let pos = 0, len = 19, offset = 0;
+        if (i <= LEDS_LEFT_EAR - 1) { pos = i; len = LEDS_LEFT_EAR; offset = 0; }
+        else if (i <= HEADBAND_LAST) { pos = i - HEADBAND_FIRST; len = LEDS_HEADBAND; offset = 0.4; }
+        else { pos = i - HEADBAND_LAST - 1; len = LEDS_RIGHT_EAR; offset = 0.8; }
+        const across = len > 1 ? pos / (len - 1) : 0;
+        const wave = 0.5 + 0.5 * Math.sin(t * 2.2 + offset * Math.PI + across * Math.PI);
         return scale(c, 0.08 + wave * 0.92);
       }
     }
