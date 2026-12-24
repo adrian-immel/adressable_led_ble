@@ -6,14 +6,11 @@
 // Hardware
 // ---------------------------------------------------------------------------
 // The 38 LEDs form ONE continuous strip on a pair of c3cat cat ears
-// (CCCHH c3cat), physically ordered:
-//   0..15   left ear   (16 LEDs across the ear, outer -> inner)
-//   16..22  headband   (7 LEDs between the two ears)
-//   23..37  right ear  (15 LEDs across the ear, inner -> outer)
-//
-// For effects the strip is treated as two halves: the first 19 LEDs belong
-// to the left ear, the last 19 to the right ear. The 7 headband LEDs sit in
-// the middle of the strip (16..22) and get their own accent color.
+// (CCCHH c3cat) — glued along the top of the headband and over the outer
+// perimeter of both ears from one side to the other:
+//   0..15   left ear   (16 LEDs around the left ear: outer base -> tip -> inner base)
+//   16..22  headband   (7 LEDs along the headband between the two ears)
+//   23..37  right ear  (15 LEDs around the right ear: inner base -> tip -> outer base)
 #define LED_PIN     4
 #define NUM_LEDS    38
 #define LED_TYPE    WS2812B
@@ -31,33 +28,24 @@
 #define RIGHT_EAR_FIRST  (HEADBAND_LAST + 1)                        // 23
 #define RIGHT_EAR_LAST   (RIGHT_EAR_FIRST + LEDS_RIGHT_EAR - 1)     // 37
 
-// Half-strip split used by ear effects: first half = ear 1, second = ear 2.
-#define EAR_HALF (NUM_LEDS / NUM_EARS)  // 19
-
 // Layout helpers
-inline bool isLeftEar(uint8_t led)  { return led < EAR_HALF; }
+inline bool isLeftEar(uint8_t led)  { return led <= LEFT_EAR_LAST; }
 inline bool isHeadband(uint8_t led) { return led >= HEADBAND_FIRST && led <= HEADBAND_LAST; }
-inline bool isRightEar(uint8_t led) { return led >= EAR_HALF; }
+inline bool isRightEar(uint8_t led) { return led >= RIGHT_EAR_FIRST; }
 
-// 0 = left ear, 1 = headband, 2 = right ear (physical segments).
+// 0 = left ear, 1 = headband, 2 = right ear.
 inline uint8_t segmentOf(uint8_t led) {
   if (led <= LEFT_EAR_LAST) return 0;
   if (led <= HEADBAND_LAST) return 1;
   return 2;
 }
 
-// Ear half: 0 = first 50%, 1 = second 50% (used by ear effects).
-inline uint8_t earOf(uint8_t led) { return led < EAR_HALF ? 0 : 1; }
-
-// Position within the physical segment the LED belongs to.
+// Position within the segment the LED belongs to (0..segment length - 1).
 inline uint8_t posInSegment(uint8_t led) {
   if (led <= LEFT_EAR_LAST) return led - LEFT_EAR_FIRST;
   if (led <= HEADBAND_LAST) return led - HEADBAND_FIRST;
   return led - RIGHT_EAR_FIRST;
 }
-
-// Position within the ear half (0..EAR_HALF - 1).
-inline uint8_t posInEar(uint8_t led) { return led % EAR_HALF; }
 
 // Normalised position along the LED's segment (0..255).
 inline uint8_t acrossSegment(uint8_t led) {

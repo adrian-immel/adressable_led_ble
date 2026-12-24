@@ -78,6 +78,7 @@ void AnimationEngine::resetAnimationState() {
   level_ = 0;
   levelUp_ = true;
   wipeIndex_ = 0;
+  phase_ = 0;
   for (uint8_t i = 0; i < NUM_LEDS; ++i) heat_[i] = 0;
   for (Spark& s : sparks_) s = Spark{0, 0, 0, CRGB::Black};
   FastLED.clear();
@@ -470,34 +471,41 @@ void AnimationEngine::animFireworks() {
 // Cat-ear specific effects
 // ---------------------------------------------------------------------------
 void AnimationEngine::animEarsAlternate() {
-  // First half of the strip (left ear) and second half (right ear)
-  // alternate colors. The 7 headband LEDs in the middle get a dim accent.
-  const CRGB earA = params_.color;
-  const CRGB earB = toggle_ ? params_.color : wheel(static_cast<uint8_t>(hue_ + 128));
-  const CRGB band = wheel(static_cast<uint8_t>(hue_ + 64));
+  // Smoothly cross-fade between the left ear and the right ear (no harsh
+  // per-frame strobe/flash). Advance phase_ on every frame so the transition
+  // tracks the speed slider cleanly.
+  phase_ += 6;
+  const uint8_t leftLvl = sin8(phase_);
+  const uint8_t rightLvl = sin8(static_cast<uint8_t>(phase_ + 128));
+  const CRGB colA = params_.color;
+  const CRGB colB = wheel(static_cast<uint8_t>(hue_ + 128));
+  const CRGB band = blend(colA, colB, 128);
+
+  if (phase_ < 6) {
+    hue_ += 16;
+  }
+
   for (uint8_t i = 0; i < NUM_LEDS; ++i) {
     if (isHeadband(i)) {
       leds_[i] = band;
-      leds_[i].nscale8(110);
+      leds_[i].nscale8(96);
+    } else if (isLeftEar(i)) {
+      leds_[i] = blend(colB, colA, leftLvl);
     } else {
-      leds_[i] = isLeftEar(i) ? earA : earB;
+      leds_[i] = blend(colB, colA, rightLvl);
     }
   }
-  toggle_ = !toggle_;
-  if (!toggle_) hue_ += 12;
 }
 
 void AnimationEngine::animEarsPulse() {
-  // Each segment pulses along its own run: the two ears run side to side,
-  // the headband sweeps between them. Right ear slightly out of phase.
-  const uint8_t breath = beatsin8(18, 0, 255);
+  // Wave travels from the outer edge of one ear -> headband -> outer edge
+  // of the other ear, driven by phase_ so speed slider controls it cleanly.
+  phase_ += 5;
   for (uint8_t i = 0; i < NUM_LEDS; ++i) {
-    const uint8_t seg = segmentOf(i);
-    const uint8_t across = acrossSegment(i);
-    const uint8_t offset = seg == 0 ? 0 : (seg == 1 ? 32 : 64);
-    const uint8_t wave = sin8(static_cast<uint8_t>(breath + offset + across));
+    const uint8_t pos = static_cast<uint8_t>((i * 255) / (NUM_LEDS - 1));
+    const uint8_t wave = sin8(static_cast<uint8_t>(phase_ - pos));
     leds_[i] = params_.color;
-    leds_[i].nscale8(wave);
+    leds_[i].nscale8(28 + scale8(wave, 227));
   }
 }
 

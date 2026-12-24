@@ -59,6 +59,7 @@ class AnimationEngine {
   bool    levelUp_ = true;
   uint8_t heat_[NUM_LEDS] = {};
   uint8_t wipeIndex_ = 0;
+  uint8_t phase_ = 0;
 
   // Fireworks state
   struct Spark {
