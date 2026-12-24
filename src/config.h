@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------------------
 // The 38 LEDs are mounted on a pair of c3cat cat ears (CCCHH c3cat).
 // Each ear carries one 19-LED run; index 0..18 = left ear, 19..37 = right ear.
-#define LED_PIN     5
+#define LED_PIN     4
 #define NUM_LEDS    38
 #define LED_TYPE    WS2812B
 #define COLOR_ORDER GRB
