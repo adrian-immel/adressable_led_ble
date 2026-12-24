@@ -113,12 +113,11 @@ constexpr uint8_t MIN_BRIGHTNESS     = 0;
 constexpr uint8_t MAX_BRIGHTNESS     = 255;
 
 // Frame interval in ms for speed 1..100 (slower -> larger interval)
-constexpr uint16_t FRAME_MS_SLOW = 220;
-constexpr uint16_t FRAME_MS_FAST = 8;
+constexpr uint16_t FRAME_MS_SLOW = 170;
+constexpr uint16_t FRAME_MS_FAST = 6;
 
-// Flashing effects (strobe, police, party strobe, disco, rave) get their
-// own much slower cadence so even speed 1 is a readable blink and speed 100
-// doesn't strobe insanely fast.
-constexpr uint16_t FLASH_MS_SLOW = 950;
-constexpr uint16_t FLASH_MS_FAST = 180;
+// Flashing effects (strobe, police, party strobe, disco, rave) use a
+// slower cadence than the smooth effects, but still stay lively at speed 1.
+constexpr uint16_t FLASH_MS_SLOW = 420;
+constexpr uint16_t FLASH_MS_FAST = 45;
 }  // namespace cfg

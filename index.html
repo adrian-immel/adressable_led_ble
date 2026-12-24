@@ -6,16 +6,9 @@
 <meta name="theme-color" content="#111111" />
 <title>c3cat — LED Control Unit</title>
 <style>
-  /* ===================================================================
-     c3cat LED CONTROL UNIT
-     Instrument-panel aesthetic: warm paper, ink rules, mono type,
-     rectangular controls. No gradients, no glass, no glow except the
-     LEDs themselves.
-     =================================================================== */
   :root {
     --paper: #e9e7e1;
     --panel: #f5f3ef;
-    --screen: #0b0b0c;
     --ink: #111111;
     --ink-2: #4a4844;
     --ink-3: #8a877f;
@@ -23,7 +16,6 @@
     --rule-strong: #111111;
     --accent: #e03131;
     --ok: #1f9d55;
-    --warn: #d97706;
     --mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   }
@@ -47,9 +39,8 @@
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-  .unit { width: 100%; max-width: 1100px; min-width: 0; }
+  .unit { width: 100%; max-width: 980px; min-width: 0; }
 
   /* ---------------- masthead ---------------- */
   .masthead {
@@ -62,7 +53,7 @@
   .glyph path { fill: none; stroke: var(--paper); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
   .brand-title { font-family: var(--sans); font-weight: 800; font-size: 1.05rem; letter-spacing: .14em; text-transform: uppercase; }
   .brand-sub { font-size: .66rem; letter-spacing: .18em; text-transform: uppercase; color: #a7a49c; margin-top: 1px; }
-  .masthead-right { display: flex; align-items: stretch; gap: 0; flex: none; }
+  .masthead-right { display: flex; align-items: stretch; flex: none; }
   .link-state {
     display: flex; align-items: center; gap: 8px;
     padding: 0 16px; font-size: .68rem; letter-spacing: .16em; text-transform: uppercase;
@@ -88,17 +79,16 @@
   .btn.solid:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
   .btn.on { background: var(--ok); border-color: var(--ok); color: #fff; }
   .btn.off { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.block { width: 100%; }
   .masthead .btn {
     border: 0; border-left: 1px solid #333; background: transparent; color: var(--paper);
-    padding: 0 20px; height: auto;
+    padding: 0 20px;
   }
   .masthead .btn:hover:not(:disabled) { background: var(--paper); color: var(--ink); }
 
   /* ---------------- layout ---------------- */
-  .body { padding: 18px 18px 0; display: grid; gap: 18px; }
-  .columns { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 18px; align-items: start; }
-  @media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+  .body { padding: 18px; display: grid; gap: 18px; }
+  .columns { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .columns { grid-template-columns: minmax(0, 1fr); } }
   .col { display: grid; gap: 18px; min-width: 0; }
 
   .block {
@@ -116,32 +106,23 @@
   .block-head .meta { font-weight: 500; color: var(--ink-3); letter-spacing: .08em; }
   .block-body { padding: 14px 12px 16px; }
 
-  /* ---------------- screen / preview ---------------- */
-  .bezel {
-    background: var(--screen);
-    border-bottom: 1px solid var(--rule-strong);
-    padding: 10px 12px 6px;
-    position: relative;
-  }
-  .bezel::before, .bezel::after {
-    content: ""; position: absolute; width: 6px; height: 6px; background: var(--rule);
-  }
-  .bezel::before { top: 6px; left: 6px; }
-  .bezel::after { top: 6px; right: 6px; }
-  #ears { display: block; width: 100%; height: auto; max-height: 230px; margin: 0 auto; overflow: visible; }
-
+  /* ---------------- status strip ---------------- */
   .readouts {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-top: 1px solid var(--rule);
+    border-top: 0;
   }
   .readout { padding: 9px 12px; border-right: 1px solid var(--rule); min-width: 0; }
   .readout:last-child { border-right: 0; }
   .readout .k { font-size: .58rem; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
   .readout .v { font-size: .8rem; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  @media (max-width: 520px) { .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .readout:nth-child(2) { border-right: 0; } .readout:nth-child(1), .readout:nth-child(2) { border-bottom: 1px solid var(--rule); } }
+  @media (max-width: 520px) {
+    .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .readout:nth-child(2) { border-right: 0; }
+    .readout:nth-child(1), .readout:nth-child(2) { border-bottom: 1px solid var(--rule); }
+  }
 
   /* ---------------- power ---------------- */
-  .rocker { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--rule-strong); }
+  .rocker { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--rule-strong); }
   .rocker .btn { border: 0; padding: 12px 8px; font-size: .72rem; }
   .rocker .btn + .btn { border-left: 1px solid var(--rule-strong); }
   .rocker .btn.on:hover:not(:disabled), .rocker .btn.off:hover:not(:disabled) { filter: brightness(1.08); }
@@ -158,8 +139,6 @@
   input[type="range"] {
     -webkit-appearance: none; appearance: none;
     width: 100%; height: 18px; background: transparent; outline: none;
-    background-image: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 10%);
-    background-size: 100% 6px; background-position: 0 bottom; background-repeat: no-repeat;
   }
   input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: var(--rule); }
   input[type="range"]::-webkit-slider-thumb {
@@ -205,12 +184,15 @@
     margin-bottom: 5px; display: flex; align-items: center; gap: 8px;
   }
   .mode-group h3::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
-  .mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
+  .mode-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    border-top: 1px solid var(--rule); border-left: 1px solid var(--rule);
+  }
   .mode {
     display: flex; align-items: baseline; gap: 7px;
-    padding: 7px 8px; border: 0; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+    padding: 8px 9px; border: 0; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
     background: transparent; text-align: left;
-    font-size: .7rem; letter-spacing: .02em; color: var(--ink-2);
+    font-size: .7rem; color: var(--ink-2);
     transition: background .08s ease, color .08s ease;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
@@ -222,7 +204,7 @@
 
   /* ---------------- log ---------------- */
   .terminal {
-    background: var(--screen); color: #d8d6cf;
+    background: #0b0b0c; color: #d8d6cf;
     border: 1px solid var(--rule-strong);
     font-size: .68rem; line-height: 1.65;
     padding: 10px 12px; max-height: 170px; overflow-y: auto;
@@ -231,13 +213,13 @@
   .terminal:empty::before { content: "> idle"; color: #6b6862; }
   .log-entry { display: flex; gap: 8px; }
   .log-entry .t { color: #6b6862; flex: none; }
+  .log-entry .p { color: #6b6862; flex: none; }
   .log-entry.info .m { color: #d8d6cf; }
   .log-entry.tx .m { color: #8ab4ff; }
   .log-entry.rx .m { color: #7ee2a8; }
   .log-entry.err .m { color: #ff8a8a; }
-  .log-entry .p { color: #6b6862; flex: none; }
 
-  .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
   .notice {
     margin: 18px 18px 0; padding: 12px 14px;
@@ -251,10 +233,7 @@
     .masthead-right { width: 100%; border-top: 1px solid #333; }
     .masthead .btn { flex: 1; padding: 11px 12px; }
     .link-state { padding: 10px 14px; }
-    .body { padding: 12px 12px 0; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    * { animation: none !important; transition: none !important; }
+    .body { padding: 12px; }
   }
 </style>
 </head>
@@ -283,26 +262,23 @@
   </div>
 
   <main class="body" id="main">
-    <!-- 01 output -->
+    <!-- status -->
     <section class="block">
       <div class="block-head">
-        <span><span class="num">01</span>Output — LED array 38</span>
-        <span class="meta" id="previewTag">Simulated</span>
-      </div>
-      <div class="bezel">
-        <svg id="ears" viewBox="0 0 640 220" role="img" aria-label="Simulated LED cat ears"></svg>
+        <span><span class="num">01</span>Status</span>
+        <span class="meta" id="statusMeta">Idle</span>
       </div>
       <div class="readouts">
         <div class="readout"><div class="k">Program</div><div class="v" id="statMode">Static</div></div>
         <div class="readout"><div class="k">State</div><div class="v" id="statState">On</div></div>
-        <div class="readout"><div class="k">Brightness</div><div class="v" id="statBrightness">50</div></div>
+        <div class="readout"><div class="k">Brightness</div><div class="v" id="statBrightness">30</div></div>
         <div class="readout"><div class="k">Speed</div><div class="v" id="statSpeed">50</div></div>
       </div>
     </section>
 
     <div class="columns">
       <div class="col">
-        <!-- 02 power -->
+        <!-- power -->
         <section class="block">
           <div class="block-head"><span><span class="num">02</span>Power</span></div>
           <div class="block-body">
@@ -313,9 +289,9 @@
             <div class="slider-row" style="margin-top:16px">
               <div class="slider-head">
                 <label for="brightness">Brightness</label>
-                <output id="brightnessOut" for="brightness">50</output>
+                <output id="brightnessOut" for="brightness">30</output>
               </div>
-              <input type="range" id="brightness" min="0" max="255" value="50" disabled />
+              <input type="range" id="brightness" min="0" max="255" value="30" disabled />
             </div>
             <div class="slider-row">
               <div class="slider-head">
@@ -327,7 +303,7 @@
           </div>
         </section>
 
-        <!-- 03 color -->
+        <!-- color -->
         <section class="block">
           <div class="block-head"><span><span class="num">03</span>Color</span></div>
           <div class="block-body">
@@ -343,13 +319,24 @@
             <div class="swatches" id="swatches"></div>
           </div>
         </section>
+
+        <!-- device -->
+        <section class="block">
+          <div class="block-head"><span><span class="num">04</span>Device</span></div>
+          <div class="block-body">
+            <div class="actions-row">
+              <button class="btn" id="statusBtn" disabled>Refresh status</button>
+              <button class="btn" id="clearBtn" disabled>Clear strip</button>
+            </div>
+          </div>
+        </section>
       </div>
 
       <div class="col">
-        <!-- 04 program -->
+        <!-- program -->
         <section class="block">
           <div class="block-head">
-            <span><span class="num">04</span>Program</span>
+            <span><span class="num">05</span>Program</span>
             <span class="meta" id="modeCount"></span>
           </div>
           <div class="block-body">
@@ -357,17 +344,7 @@
           </div>
         </section>
 
-        <!-- 05 device + log -->
-        <section class="block">
-          <div class="block-head"><span><span class="num">05</span>Device</span></div>
-          <div class="block-body">
-            <div class="actions-row" style="margin-top:0">
-              <button class="btn" id="statusBtn" disabled>Refresh status</button>
-              <button class="btn" id="clearBtn" disabled>Clear strip</button>
-            </div>
-          </div>
-        </section>
-
+        <!-- log -->
         <section class="block">
           <div class="block-head"><span><span class="num">06</span>Log</span></div>
           <div class="block-body" style="padding:10px 12px 12px">
@@ -388,16 +365,6 @@ const BLE = {
   CHAR: '87654321-4321-4321-4321-cba987654321',
   NAME: 'ESP32-LED-Controller',
 };
-const LED_COUNT = 38;
-// Physical strip layout (one continuous run, left -> headband -> right):
-//   0..15  left ear  (16 LEDs across the ear: outer -> inner)
-//   16..22 headband  (7 LEDs along the headband between the ears)
-//   23..37 right ear (15 LEDs across the ear: inner -> outer)
-const LEDS_LEFT_EAR = 16;
-const LEDS_HEADBAND = 7;
-const LEDS_RIGHT_EAR = LED_COUNT - LEDS_LEFT_EAR - LEDS_HEADBAND;
-const HEADBAND_FIRST = LEDS_LEFT_EAR;
-const HEADBAND_LAST = HEADBAND_FIRST + LEDS_HEADBAND - 1;
 
 const MODE_GROUPS = [
   {
@@ -434,408 +401,9 @@ const PALETTE = [
   '#0091ff', '#5e5ce6', '#ae3ec9', '#f06595',
   '#00c896', '#0ca678', '#ff7f50', '#ffffff',
 ];
-const PARTY_COLORS = [
-  [255, 0, 0], [255, 165, 0], [255, 255, 0], [0, 255, 0],
-  [0, 255, 255], [0, 0, 255], [160, 32, 240], [255, 105, 180],
-];
 
-/* ======================================================================== utils */
+/* ======================================================================== helpers */
 const $ = id => document.getElementById(id);
-const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
-
-function hsvToRgb(h, s, v) {
-  h = ((h % 360) + 360) % 360 / 60;
-  const c = v * s;
-  const x = c * (1 - Math.abs((h % 2) - 1));
-  const m = v - c;
-  let r = 0, g = 0, b = 0;
-  if (h < 1)      { r = c; g = x; }
-  else if (h < 2) { r = x; g = c; }
-  else if (h < 3) { g = c; b = x; }
-  else if (h < 4) { g = x; b = c; }
-  else if (h < 5) { r = x; b = c; }
-  else            { r = c; b = x; }
-  return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
-}
-
-function hash(a, b = 0) {
-  const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-function scale(c, f) { return [c[0] * f, c[1] * f, c[2] * f]; }
-
-function partyColor(seed) {
-  return PARTY_COLORS[Math.floor(hash(seed, 7.3) * PARTY_COLORS.length) % PARTY_COLORS.length];
-}
-
-function heatColor(v) {
-  v = clamp01(v);
-  if (v < 0.33) return [v * 3 * 255, 0, 0];
-  if (v < 0.66) { const t = (v - 0.33) / 0.33; return [255, t * 160, 0]; }
-  if (v < 0.88) { const t = (v - 0.66) / 0.22; return [255, 160 + t * 95, 0]; }
-  const t = (v - 0.88) / 0.12;
-  return [255, 255, t * 255];
-}
-
-/* ======================================================================== preview
- * SVG cat-ear preview. One continuous 38-LED strip running from outer left
- * ear (0..15), across the headband between the ears (16..22), to outer
- * right ear (23..37).
- */
-const Preview = {
-  svg: null, leds: [], positions: [],
-  raf: null, last: 0, t: 0, connected: false,
-  state: { mode: 0, brightness: 50, speed: 50, color: [224, 49, 49], running: true },
-
-  /* Ear geometry (SVG viewBox 640 x 220). */
-  EARS: [
-    { outer: [62, 190], tip: [186, 16], inner: [262, 190], row: 0.24 },  // left
-    { inner: [378, 190], tip: [454, 16], outer: [578, 190], row: 0.24 }, // right
-  ],
-  BAND: { from: [262, 190], ctrl: [320, 218], to: [378, 190] },
-
-  init() {
-    this.svg = $('ears');
-    this.build();
-    this.last = performance.now();
-    this.loop = this.loop.bind(this);
-    this.raf = requestAnimationFrame(this.loop);
-  },
-
-  /* Sample n points evenly from start -> end along the horizontal strip row
-   * across an ear. Left ear runs outer -> inner; right ear runs inner -> outer. */
-  sampleEar(ear, n, fromOuterToInner) {
-    const t = ear.row ?? 0.24;
-    const ix = ear.inner[0] + (ear.tip[0] - ear.inner[0]) * t;
-    const ox = ear.outer[0] + (ear.tip[0] - ear.outer[0]) * t;
-    const y = ear.inner[1] + (ear.tip[1] - ear.inner[1]) * t;
-    const ax = fromOuterToInner ? ox : ix;
-    const bx = fromOuterToInner ? ix : ox;
-    const out = [];
-    for (let i = 0; i < n; i++) {
-      const f = n > 1 ? i / (n - 1) : 0;
-      out.push({ x: ax + (bx - ax) * f, y });
-    }
-    return out;
-  },
-
-  /* Sample n points along the quadratic headband arc between the ears. */
-  sampleBand(band, n) {
-    const out = [];
-    for (let i = 0; i < n; i++) {
-      const f = n > 1 ? i / (n - 1) : 0;
-      const a = (1 - f) * (1 - f), b = 2 * (1 - f) * f, c = f * f;
-      out.push({
-        x: a * band.from[0] + b * band.ctrl[0] + c * band.to[0],
-        y: a * band.from[1] + b * band.ctrl[1] + c * band.to[1],
-      });
-    }
-    return out;
-  },
-
-  build() {
-    const NS = 'http://www.w3.org/2000/svg';
-    const svg = this.svg;
-    svg.innerHTML = '';
-
-    // Defs: LED glow filter + ear fill
-    const defs = document.createElementNS(NS, 'defs');
-    defs.innerHTML = `
-      <filter id="glow" x="-140%" y="-140%" width="380%" height="380%">
-        <feGaussianBlur stdDeviation="2.2" result="blur"/>
-        <feMerge>
-          <feMergeNode in="blur"/>
-          <feMergeNode in="SourceGraphic"/>
-        </feMerge>
-      </filter>
-      <linearGradient id="earFill" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.10"/>
-        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02"/>
-      </linearGradient>`;
-    svg.appendChild(defs);
-
-    // Headband arc behind the ears
-    const band = document.createElementNS(NS, 'path');
-    band.setAttribute('d', 'M 62 190 Q 320 250 578 190');
-    band.setAttribute('fill', 'none');
-    band.setAttribute('stroke', 'rgba(255,255,255,0.10)');
-    band.setAttribute('stroke-width', '7');
-    band.setAttribute('stroke-linecap', 'round');
-    svg.appendChild(band);
-
-    // Ear silhouettes (soft rounded tip, gently curved base)
-    const unit = (a, b) => {
-      const dx = b[0] - a[0], dy = b[1] - a[1];
-      const len = Math.hypot(dx, dy) || 1;
-      return [dx / len, dy / len];
-    };
-    for (const ear of this.EARS) {
-      const [ix, iy] = ear.inner, [tx, ty] = ear.tip, [ox, oy] = ear.outer;
-      const r = 11;
-      const u1 = unit(ear.inner, ear.tip);
-      const u2 = unit(ear.outer, ear.tip);
-      const p1 = [tx - u1[0] * r, ty - u1[1] * r];
-      const p2 = [tx - u2[0] * r, ty - u2[1] * r];
-      const outerPath = document.createElementNS(NS, 'path');
-      outerPath.setAttribute('d',
-        `M ${ix} ${iy} ` +
-        `L ${p1[0].toFixed(1)} ${p1[1].toFixed(1)} ` +
-        `Q ${tx} ${ty} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)} ` +
-        `L ${ox} ${oy} ` +
-        `Q ${((ix + ox) / 2).toFixed(1)} ${iy + 20} ${ix} ${iy} Z`);
-      outerPath.setAttribute('fill', 'url(#earFill)');
-      outerPath.setAttribute('stroke', 'rgba(255,255,255,0.16)');
-      outerPath.setAttribute('stroke-width', '1.5');
-      outerPath.setAttribute('stroke-linejoin', 'round');
-      svg.appendChild(outerPath);
-
-      const innerPath = document.createElementNS(NS, 'path');
-      const cx = (ix + ox + tx) / 3;
-      const cy = (iy + oy + ty) / 3;
-      const shrink = (p, f) => [cx + (p[0] - cx) * f, cy + (p[1] - cy) * f];
-      const a = shrink([ix, iy], 0.62), b = shrink([tx, ty], 0.62), c = shrink([ox, oy], 0.62);
-      innerPath.setAttribute('d',
-        `M ${a[0]} ${a[1]} Q ${b[0]} ${b[1]} ${c[0]} ${c[1]} Q ${cx} ${Math.max(a[1], c[1]) + 8} ${a[0]} ${a[1]} Z`);
-      innerPath.setAttribute('fill', 'rgba(255,255,255,0.025)');
-      innerPath.setAttribute('stroke', 'rgba(255,255,255,0.05)');
-      innerPath.setAttribute('stroke-width', '1');
-      svg.appendChild(innerPath);
-    }
-
-    // LEDs
-    const ledsGroup = document.createElementNS(NS, 'g');
-    ledsGroup.setAttribute('filter', 'url(#glow)');
-    svg.appendChild(ledsGroup);
-
-    // Continuous path: left ear (outer -> inner) -> headband -> right ear (inner -> outer).
-    const leftPts = this.sampleEar(this.EARS[0], LEDS_LEFT_EAR, true);
-    const bandPts = this.sampleBand(this.BAND, LEDS_HEADBAND);
-    const rightPts = this.sampleEar(this.EARS[1], LEDS_RIGHT_EAR, false);
-    this.positions = [...leftPts, ...bandPts, ...rightPts];
-
-    // Faint continuous backing strip following all 38 LEDs.
-    const backing = document.createElementNS(NS, 'path');
-    backing.setAttribute('fill', 'none');
-    backing.setAttribute('stroke', 'rgba(255,255,255,0.06)');
-    backing.setAttribute('stroke-width', '9');
-    backing.setAttribute('stroke-linecap', 'round');
-    backing.setAttribute('d', this.positions
-      .map((p, idx) => `${idx ? 'L' : 'M'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-      .join(' '));
-    svg.insertBefore(backing, ledsGroup);
-
-    this.leds = [];
-    for (const p of this.positions) {
-      const c = document.createElementNS(NS, 'circle');
-      c.setAttribute('cx', p.x.toFixed(1));
-      c.setAttribute('cy', p.y.toFixed(1));
-      c.setAttribute('r', '4.1');
-      c.setAttribute('fill', '#1a1a1c');
-      ledsGroup.appendChild(c);
-      this.leds.push(c);
-    }
-
-    // Index markers at the strip ends (0 on far left, 37 on far right).
-    const first = this.positions[0];
-    const last = this.positions[this.positions.length - 1];
-    const marker = (p, text, anchor, dx) => {
-      const t = document.createElementNS(NS, 'text');
-      t.setAttribute('x', (p.x + dx).toFixed(1));
-      t.setAttribute('y', (p.y + 3).toFixed(1));
-      t.setAttribute('text-anchor', anchor);
-      t.setAttribute('font-family', 'ui-monospace, Menlo, monospace');
-      t.setAttribute('font-size', '9');
-      t.setAttribute('fill', 'rgba(255,255,255,.32)');
-      t.textContent = text;
-      svg.appendChild(t);
-    };
-    marker(first, '0', 'end', -9);
-    marker(last, '37', 'start', 9);
-  },
-
-  loop(now) {
-    const dt = Math.min(0.05, (now - this.last) / 1000);
-    this.last = now;
-    if (!document.hidden) {
-      const speed = 0.35 + (this.state.speed / 100) * 2.6;
-      this.t += dt * speed;
-      this.render();
-    }
-    this.raf = requestAnimationFrame(this.loop);
-  },
-
-  /* Returns [r,g,b] (0..255) for LED index i at time t. */
-  pixel(i, t) {
-    const st = this.state;
-    const c = st.color;
-    const n = LED_COUNT;
-    const rnd = k => hash(i * 1.37 + k, Math.floor(t * 10) * 0.71 + k);
-
-    switch (st.mode) {
-      case 0: return c;
-      case 1: return hsvToRgb((i / n) * 360 + t * 40, 1, 1);
-      case 2: return scale(c, 0.5 + 0.5 * Math.sin(t * 2.2));
-      case 3: {
-        const head = Math.floor(t * 9) % n;
-        for (let d = 0; d < 3; d++) {
-          if ((head + n - d) % n === i) return scale(c, 1 - d * 0.28);
-        }
-        return [0, 0, 0];
-      }
-      case 4: return Math.floor(t * 7) % 2 === 0 ? c : [0, 0, 0];
-      case 5: return i % 3 === Math.floor(t * 5) % 3 ? c : [0, 0, 0];
-      case 6: {
-        const base = (1 - i / n) * (0.45 + 0.55 * Math.abs(Math.sin(t * 5 + i * 0.8)));
-        return heatColor(clamp01(base * (0.55 + 0.8 * rnd(1))));
-      }
-      case 7: {
-        const h = (i / n) * 360 + t * 55;
-        const b = 0.45 + 0.55 * Math.sin(i * 0.55 - t * 4);
-        return scale(hsvToRgb(h, 1, 1), clamp01(b));
-      }
-      case 8: {
-        const bucket = Math.floor(t * 9);
-        const r = hash(i * 2.1, bucket);
-        if (r < 0.10) return partyColor(i + bucket * 13);
-        if (r < 0.22) return scale(partyColor(i), 0.25);
-        return [0, 0, 0];
-      }
-      case 9: {
-        const head = Math.floor(t * 11) % (n + 4);
-        const d = (head - i + n + 4) % (n + 4);
-        if (d < 4) return scale(hsvToRgb((t * 45) % 360, 1, 1), 1 - d * 0.24);
-        return [0, 0, 0];
-      }
-      case 10: return scale(c, 0.5 + 0.5 * Math.sin(t * 1.6));
-      case 11: {
-        const bucket = Math.floor(t * 6);
-        const r = hash(i * 3.3, bucket);
-        if (r < 0.12) return partyColor(i + bucket);
-        if (r < 0.3) return scale(c, 0.12);
-        return [0, 0, 0];
-      }
-      case 12: {
-        const red = Math.floor(t * 3) % 2 === 0;
-        const half = n / 2;
-        if (red && i < half) return [255, 20, 20];
-        if (!red && i >= half) return [30, 60, 255];
-        return [0, 0, 0];
-      }
-      case 13: return hsvToRgb((i / n) * 360 + t * 32, 1, 1);
-      case 14: {
-        const frame = Math.floor(t * 8);
-        return frame % 2 === 0 ? partyColor(frame * 5.1) : [0, 0, 0];
-      }
-      case 15: {
-        const frame = Math.floor(t * 6);
-        const seg = Math.floor(i / 4);
-        return (seg + frame) % 2 === 0 ? partyColor(seg * 3.7 + frame) : [0, 0, 0];
-      }
-      case 16: {
-        const frame = Math.floor(t * 11);
-        return hash(i * 1.9, frame) < 0.75 ? partyColor(i + frame * 2.3) : [0, 0, 0];
-      }
-      case 17: {
-        const cols = [[255, 0, 0], [0, 255, 0], [0, 80, 255], [255, 220, 0]];
-        const pos = Math.floor(t * 9);
-        const spacing = Math.floor(n / 4);
-        for (let k = 0; k < 4; k++) {
-          const start = (pos + k * spacing) % n;
-          for (let d = 0; d < 3; d++) if ((start + d) % n === i) return cols[k];
-        }
-        return [0, 0, 0];
-      }
-      case 18: {
-        const pos = Math.floor(t * 10);
-        const spacing = Math.floor(n / 6);
-        for (let k = 0; k < 6; k++) {
-          const start = (pos + k * spacing) % n;
-          const col = hsvToRgb((t * 30 + k * 60) % 360, 1, 1);
-          for (let d = 0; d < 4; d++) if ((start + d) % n === i) return scale(col, 1 - d * 0.22);
-        }
-        return [0, 0, 0];
-      }
-      case 19: {
-        const bg = scale(hsvToRgb((i / n) * 360 + t * 30, 1, 1), 0.3);
-        const bucket = Math.floor(t * 7);
-        const r = hash(i * 4.1, bucket);
-        if (r < 0.08) return [255, 255, 255];
-        if (r < 0.18) return hsvToRgb(hash(i, bucket) * 360, 1, 1);
-        return bg;
-      }
-      case 20: {
-        const head = Math.floor(t * 10) % (n + 1);
-        if (i === head) return [255, 255, 255];
-        if (i < head) return scale(c, i > head - 4 ? 0.9 : 0.55);
-        return [0, 0, 0];
-      }
-      case 21: {
-        const a = 0.5 + 0.5 * Math.sin(t * 1.6 + i * 0.42);
-        const b = 0.5 + 0.5 * Math.sin(t * 2.4 - i * 0.31 + 1.7);
-        const v = (a + b) / 2;
-        return hsvToRgb(150 - v * 60, 0.82, 0.15 + v * 0.85);
-      }
-      case 22: {
-        const v1 = 0.5 + 0.5 * Math.sin(t * 1.8 + i * 0.75);
-        const v2 = 0.5 + 0.5 * Math.sin(t * 3.1 - i * 0.42 + 2.1);
-        const v3 = 0.5 + 0.5 * Math.sin(i * 0.25 + t * 0.9);
-        const v = (v1 + v2 + v3) / 3;
-        return hsvToRgb((v * 360 + t * 35) % 360, 0.9, 0.2 + v * 0.8);
-      }
-      case 23: {
-        const ev = Math.floor(t * 1.4);
-        const age = (t * 1.4) % 1;
-        const center = hash(ev * 3.1, 9.2) * n;
-        const radius = age * n * 0.55;
-        const col = partyColor(ev * 5.7);
-        const band = Math.abs(Math.abs(i - center) - radius);
-        if (band < 1.3) return scale(col, 1 - age * 0.85);
-        if (band < 2.4) return scale(col, (1 - age) * 0.35);
-        return [0, 0, 0];
-      }
-      case 24: {
-        // Smooth cross-fade between left ear and right ear (no strobe).
-        const colB = hsvToRgb((t * 36 + 180) % 360, 1, 1);
-        if (i >= HEADBAND_FIRST && i <= HEADBAND_LAST) {
-          return scale([(c[0] + colB[0]) / 2, (c[1] + colB[1]) / 2, (c[2] + colB[2]) / 2], 0.38);
-        }
-        const phase = t * 2.2;
-        const mix = i < HEADBAND_FIRST
-          ? 0.5 + 0.5 * Math.sin(phase)
-          : 0.5 + 0.5 * Math.sin(phase + Math.PI);
-        return [
-          colB[0] + (c[0] - colB[0]) * mix,
-          colB[1] + (c[1] - colB[1]) * mix,
-          colB[2] + (c[2] - colB[2]) * mix,
-        ];
-      }
-      case 25: {
-        // Wave travels continuously from LED 0 -> headband -> LED 37.
-        const pos = (i / (n - 1)) * Math.PI * 2;
-        const wave = 0.5 + 0.5 * Math.sin(t * 2.4 - pos);
-        return scale(c, 0.11 + wave * 0.89);
-      }
-    }
-    return c;
-  },
-
-  render() {
-    // Slightly exaggerated, perceptual mapping so the preview stays readable
-    // at low brightness (a real strip at 50/255 is quite dim).
-    const b = this.state.brightness / 255;
-    const dim = this.state.running ? 1 : 0.06;
-    const f = (b <= 0 ? 0 : 0.35 + 0.65 * Math.pow(b, 0.8)) * dim;
-
-    for (let i = 0; i < LED_COUNT; i++) {
-      const [r0, g0, b0] = this.pixel(i, this.t);
-      const r = Math.round(clamp01(r0 / 255 * f) * 255);
-      const g = Math.round(clamp01(g0 / 255 * f) * 255);
-      const b = Math.round(clamp01(b0 / 255 * f) * 255);
-      this.leds[i].setAttribute('fill', `rgb(${r},${g},${b})`);
-    }
-  },
-};
 
 /* ======================================================================== controller */
 class LedController {
@@ -845,7 +413,7 @@ class LedController {
     this.connected = false;
     this.writeQueue = Promise.resolve();
     this.state = {
-      mode: 0, brightness: 50, speed: 50,
+      mode: 0, brightness: 30, speed: 50,
       color: [224, 49, 49], running: true,
     };
     this.colorTimer = null;
@@ -1006,14 +574,13 @@ class LedController {
   setConnectedUi(on) {
     $('linkState').classList.toggle('on', on);
     $('linkText').textContent = on ? 'Online' : 'Offline';
+    $('statusMeta').textContent = on ? 'Connected' : 'Idle';
     $('connectBtn').textContent = on ? 'Disconnect' : 'Connect';
     $('connectBtn').classList.toggle('solid', !on);
-    $('previewTag').textContent = on ? 'Live' : 'Simulated';
 
     const ids = ['onBtn', 'offBtn', 'clearBtn', 'statusBtn', 'colorPicker', 'brightness', 'speed'];
     for (const id of ids) $(id).disabled = !on;
     document.querySelectorAll('.mode').forEach(b => { b.disabled = !on; });
-    Preview.connected = on;
   }
 
   /* -------------------------------------------------------------- commands */
@@ -1064,12 +631,12 @@ class LedController {
     const [r, g, b] = this.state.color;
     const hex = '#' + [r, g, b]
       .map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
-    this.setColorUi(hex, true);
+    this.setColorUi(hex);
     this.syncUi();
   }
 
   /* -------------------------------------------------------------- UI sync */
-  setColorUi(hex, fromDevice = false) {
+  setColorUi(hex) {
     const r = parseInt(hex.slice(1, 3), 16);
     const g = parseInt(hex.slice(3, 5), 16);
     const b = parseInt(hex.slice(5, 7), 16);
@@ -1101,8 +668,6 @@ class LedController {
     document.querySelectorAll('.mode').forEach(el => {
       el.setAttribute('aria-pressed', String(Number(el.dataset.mode) === st.mode));
     });
-
-    Preview.state = { ...st };
   }
 
   /* -------------------------------------------------------------- log */
@@ -1132,7 +697,6 @@ class LedController {
 
 /* ======================================================================== boot */
 if ('bluetooth' in navigator) {
-  Preview.init();
   new LedController();
 } else {
   $('unsupported').classList.remove('hidden');
