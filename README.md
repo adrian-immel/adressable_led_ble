@@ -11,7 +11,8 @@ a redesigned web UI, and a modular firmware architecture.
   theater, fire, wave, sparkle, comet, breathe, twinkle, police, gradient),
   party (party strobe, disco, rave, party chase, rainbow chase, gradient
   twinkle), ambient (color wipe, ocean, plasma, fireworks) and cat-ear
-  effects (ears alternate, ears pulse).
+  effects (ears alternate, ears pulse). Cat-ear effects split the strip
+  simply in the middle: LEDs 0–18 are the left ear, 19–37 the right ear.
 - **BLE control** – single GATT service/characteristic, UTF-8 text commands,
   status notifications.
 - **Web UI** (`index.html`) – responsive, no dependencies, live status sync,

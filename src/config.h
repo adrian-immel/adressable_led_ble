@@ -33,6 +33,25 @@ inline bool isLeftEar(uint8_t led)  { return led <= LEFT_EAR_LAST; }
 inline bool isHeadband(uint8_t led) { return led >= HEADBAND_FIRST && led <= HEADBAND_LAST; }
 inline bool isRightEar(uint8_t led) { return led >= RIGHT_EAR_FIRST; }
 
+// Cat-ear effects split the strip simply in the middle: the first 19 LEDs
+// (left ear + its half of the headband) belong to the left ear, the last 19
+// (other half of the headband + right ear) to the right ear. No LED is
+// treated as "extra".
+#define EAR_LED_COUNT (NUM_LEDS / 2)  // 19
+
+// 0 = left half, 1 = right half.
+inline uint8_t earHalfOf(uint8_t led) { return led < EAR_LED_COUNT ? 0 : 1; }
+
+// Position within the LED's ear half (0..EAR_LED_COUNT-1).
+inline uint8_t posInEarHalf(uint8_t led) {
+  return led < EAR_LED_COUNT ? led : static_cast<uint8_t>(led - EAR_LED_COUNT);
+}
+
+// Normalised position across the ear half (0..255).
+inline uint8_t acrossEarHalf(uint8_t led) {
+  return static_cast<uint8_t>((posInEarHalf(led) * 255) / (EAR_LED_COUNT - 1));
+}
+
 // 0 = left ear, 1 = headband, 2 = right ear.
 inline uint8_t segmentOf(uint8_t led) {
   if (led <= LEFT_EAR_LAST) return 0;

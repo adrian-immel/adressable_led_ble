@@ -490,39 +490,37 @@ void AnimationEngine::animFireworks() {
 // Cat-ear specific effects
 // ---------------------------------------------------------------------------
 void AnimationEngine::animEarsAlternate() {
-  // Smoothly cross-fade between the left ear and the right ear (no harsh
-  // per-frame strobe/flash). Advance phase_ on every frame so the transition
-  // tracks the speed slider cleanly.
+  // Smoothly cross-fade between the left and right ear halves (no harsh
+  // per-frame strobe/flash). The strip is split in the middle: LEDs 0..18
+  // are the left ear, 19..37 the right ear. Advance phase_ every frame so
+  // the transition tracks the speed slider cleanly.
   phase_ += 12;
   const uint8_t leftLvl = sin8(phase_);
   const uint8_t rightLvl = sin8(static_cast<uint8_t>(phase_ + 128));
   const CRGB colA = params_.color;
   const CRGB colB = wheel(static_cast<uint8_t>(hue_ + 128));
-  const CRGB band = blend(colA, colB, 128);
 
   if (phase_ < 6) {
     hue_ += 16;
   }
 
   for (uint8_t i = 0; i < NUM_LEDS; ++i) {
-    if (isHeadband(i)) {
-      leds_[i] = band;
-      leds_[i].nscale8(96);
-    } else if (isLeftEar(i)) {
-      leds_[i] = blend(colB, colA, leftLvl);
-    } else {
-      leds_[i] = blend(colB, colA, rightLvl);
-    }
+    leds_[i] = blend(colB, colA, earHalfOf(i) == 0 ? leftLvl : rightLvl);
   }
 }
 
 void AnimationEngine::animEarsPulse() {
-  // Wave travels from the outer edge of one ear -> headband -> outer edge
-  // of the other ear, driven by phase_ so speed slider controls it cleanly.
+  // Symmetric ripple radiating from the centre of the strip outwards over
+  // both ear halves at once. Each half has 19 LEDs; position is measured
+  // from the middle of the strip so both ears pulse in mirror image.
   phase_ += 8;
   for (uint8_t i = 0; i < NUM_LEDS; ++i) {
-    const uint8_t pos = static_cast<uint8_t>((i * 255) / (NUM_LEDS - 1));
-    const uint8_t wave = sin8(static_cast<uint8_t>(phase_ - pos));
+    const uint8_t pos = posInEarHalf(i);
+    const uint8_t distFromCentre = earHalfOf(i) == 0
+        ? static_cast<uint8_t>((EAR_LED_COUNT - 1) - pos)
+        : pos;
+    const uint8_t dist = static_cast<uint8_t>((distFromCentre * 255) / (EAR_LED_COUNT - 1));
+    const uint8_t wave = sin8(static_cast<uint8_t>(phase_ - dist));
     leds_[i] = params_.color;
     leds_[i].nscale8(28 + scale8(wave, 227));
   }
