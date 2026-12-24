@@ -63,7 +63,7 @@ void BleManager::begin() {
     handleCommand(value);
   });
 
-  characteristic_.setValue("");
+  characteristic_.setValue(static_cast<const uint8_t*>(nullptr), 0);
 
   if (!server_.start()) {
     Serial.println("[BLE] server start failed");
@@ -108,7 +108,11 @@ void BleManager::loop() {
 
 void BleManager::notifyStatus(const std::string& status) {
   if (!characteristic_) return;
-  characteristic_.setValue(status.c_str());
+  // NOTE: pass explicit data + length. setValue(const char*) would bind to
+  // the generic template overload and store the pointer bytes instead of
+  // the string contents.
+  characteristic_.setValue(reinterpret_cast<const uint8_t*>(status.data()),
+                           status.size());
   if (connected_) {
     characteristic_.notify();
   }
@@ -162,7 +166,7 @@ void BleManager::begin() {
 
   characteristic_->setCallbacks(new LegacyCommandCallbacks(this));
   characteristic_->addDescriptor(new BLE2902());
-  characteristic_->setValue("");
+  characteristic_->setValue(static_cast<uint8_t*>(nullptr), 0);
 
   service->start();
 
@@ -199,7 +203,9 @@ void BleManager::loop() {
 
 void BleManager::notifyStatus(const std::string& status) {
   if (!characteristic_) return;
-  characteristic_->setValue(status.c_str());
+  characteristic_->setValue(
+      reinterpret_cast<uint8_t*>(const_cast<char*>(status.data())),
+      status.size());
   if (connected_) {
     characteristic_->notify();
   }
