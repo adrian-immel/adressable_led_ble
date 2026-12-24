@@ -1,7 +1,7 @@
 # ESP32 Addressable LED BLE Controller
 
 An ESP32-C3 (ESP32-C3-DevKitM-1) driving 38 WS2812B LEDs mounted on c3cat
-cat ears (19 LEDs per ear) over BLE,
+cat ears (one continuous strip: 16 left ear + 7 headband + 15 right ear) over BLE,
 controlled from a browser via Web Bluetooth. Includes 26 animation modes,
 a redesigned web UI, and a modular firmware architecture.
 
