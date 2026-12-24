@@ -85,13 +85,32 @@ void AnimationEngine::resetAnimationState() {
   lastFrameMs_ = millis();
 }
 
+namespace {
+bool isFlashingMode(uint8_t mode) {
+  switch (mode) {
+    case MODE_STROBE:
+    case MODE_POLICE:
+    case MODE_PARTY_STROBE:
+    case MODE_DISCO:
+    case MODE_RAVE:
+      return true;
+    default:
+      return false;
+  }
+}
+}  // namespace
+
 uint16_t AnimationEngine::frameIntervalMs() const {
-  // speed 1 -> slow, speed 100 -> fast (linear interpolation)
-  const uint32_t span = cfg::FRAME_MS_SLOW - cfg::FRAME_MS_FAST;
+  // speed 1 -> slow, speed 100 -> fast (linear interpolation).
+  // Flashing effects use a separate, much slower range.
+  const bool flash = isFlashingMode(params_.mode);
+  const uint32_t slow = flash ? cfg::FLASH_MS_SLOW : cfg::FRAME_MS_SLOW;
+  const uint32_t fast = flash ? cfg::FLASH_MS_FAST : cfg::FRAME_MS_FAST;
+  const uint32_t span = slow - fast;
   const uint32_t speed = constrain(params_.speed, cfg::MIN_SPEED, cfg::MAX_SPEED);
   const uint32_t t = ((speed - cfg::MIN_SPEED) * span) /
                      (cfg::MAX_SPEED - cfg::MIN_SPEED);
-  return cfg::FRAME_MS_SLOW - t;
+  return static_cast<uint16_t>(slow - t);
 }
 
 // ---------------------------------------------------------------------------
@@ -474,7 +493,7 @@ void AnimationEngine::animEarsAlternate() {
   // Smoothly cross-fade between the left ear and the right ear (no harsh
   // per-frame strobe/flash). Advance phase_ on every frame so the transition
   // tracks the speed slider cleanly.
-  phase_ += 6;
+  phase_ += 12;
   const uint8_t leftLvl = sin8(phase_);
   const uint8_t rightLvl = sin8(static_cast<uint8_t>(phase_ + 128));
   const CRGB colA = params_.color;
@@ -500,7 +519,7 @@ void AnimationEngine::animEarsAlternate() {
 void AnimationEngine::animEarsPulse() {
   // Wave travels from the outer edge of one ear -> headband -> outer edge
   // of the other ear, driven by phase_ so speed slider controls it cleanly.
-  phase_ += 5;
+  phase_ += 8;
   for (uint8_t i = 0; i < NUM_LEDS; ++i) {
     const uint8_t pos = static_cast<uint8_t>((i * 255) / (NUM_LEDS - 1));
     const uint8_t wave = sin8(static_cast<uint8_t>(phase_ - pos));

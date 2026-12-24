@@ -3,276 +3,255 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="theme-color" content="#0a0c10" />
-<title>c3cat LED Controller</title>
+<meta name="theme-color" content="#111111" />
+<title>c3cat — LED Control Unit</title>
 <style>
-  /* ---------------------------------------------------------------- tokens */
+  /* ===================================================================
+     c3cat LED CONTROL UNIT
+     Instrument-panel aesthetic: warm paper, ink rules, mono type,
+     rectangular controls. No gradients, no glass, no glow except the
+     LEDs themselves.
+     =================================================================== */
   :root {
-    --bg: #080a0f;
-    --bg-elev: #0d1017;
-    --surface: #11151d;
-    --surface-2: #161b25;
-    --line: rgba(255, 255, 255, 0.07);
-    --line-2: rgba(255, 255, 255, 0.12);
-    --text: #eef1f7;
-    --text-2: #a3adc2;
-    --text-3: #6b768d;
-    --accent: #ff2d55;
-    --on-accent: #ffffff;
-    --ok: #3ddc97;
-    --warn: #ffb020;
-    --danger: #ff5d6c;
-    --r-lg: 20px;
-    --r-md: 14px;
-    --r-sm: 10px;
-    --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    --paper: #e9e7e1;
+    --panel: #f5f3ef;
+    --screen: #0b0b0c;
+    --ink: #111111;
+    --ink-2: #4a4844;
+    --ink-3: #8a877f;
+    --rule: #c9c6bf;
+    --rule-strong: #111111;
+    --accent: #e03131;
+    --ok: #1f9d55;
+    --warn: #d97706;
+    --mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { color-scheme: dark; }
+  html { color-scheme: light; }
   body {
     min-height: 100vh;
-    font-family: var(--sans);
-    font-size: 15px;
+    font-family: var(--mono);
+    font-size: 13px;
     line-height: 1.5;
-    color: var(--text);
-    background:
-      radial-gradient(1000px 520px at 12% -12%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 60%),
-      radial-gradient(900px 480px at 100% 0%, rgba(70, 110, 255, 0.09), transparent 55%),
-      var(--bg);
-    background-attachment: fixed;
-    -webkit-font-smoothing: antialiased;
+    color: var(--ink);
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(to right, rgba(17,17,17,.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(17,17,17,.045) 1px, transparent 1px);
+    background-size: 24px 24px;
     display: flex;
     justify-content: center;
-    padding: clamp(16px, 3vw, 36px) clamp(14px, 2.5vw, 28px) 64px;
+    padding: 0 0 48px;
   }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-  /* ---------------------------------------------------------------- layout */
-  .app { width: 100%; max-width: 1080px; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 2vw, 20px); }
+  .unit { width: 100%; max-width: 1100px; min-width: 0; }
 
-  .topbar {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 16px; flex-wrap: wrap;
+  /* ---------------- masthead ---------------- */
+  .masthead {
+    display: flex; align-items: stretch; justify-content: space-between;
+    background: var(--ink); color: var(--paper);
+    border-bottom: 4px solid var(--ink);
   }
-  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
-  .brand-mark {
-    width: 44px; height: 44px; flex: none; border-radius: 14px;
-    display: grid; place-items: center;
-    background: linear-gradient(160deg, var(--surface-2), var(--surface));
-    border: 1px solid var(--line-2);
-    box-shadow: inset 0 0 24px color-mix(in srgb, var(--accent) 16%, transparent);
+  .masthead-left { display: flex; align-items: center; gap: 14px; padding: 14px 18px; min-width: 0; }
+  .glyph { width: 30px; height: 30px; flex: none; }
+  .glyph path { fill: none; stroke: var(--paper); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+  .brand-title { font-family: var(--sans); font-weight: 800; font-size: 1.05rem; letter-spacing: .14em; text-transform: uppercase; }
+  .brand-sub { font-size: .66rem; letter-spacing: .18em; text-transform: uppercase; color: #a7a49c; margin-top: 1px; }
+  .masthead-right { display: flex; align-items: stretch; gap: 0; flex: none; }
+  .link-state {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 16px; font-size: .68rem; letter-spacing: .16em; text-transform: uppercase;
+    border-left: 1px solid #333; color: #b9b6ae;
   }
-  .brand-mark svg { width: 24px; height: 24px; }
-  .brand h1 { font-size: clamp(1.02rem, 1.6vw, 1.16rem); font-weight: 650; letter-spacing: .1px; }
-  .brand p { font-size: .78rem; color: var(--text-3); margin-top: 1px; }
-
-  .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-  .pill {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 9px 14px; border-radius: 999px;
-    font-size: .78rem; font-weight: 600; letter-spacing: .2px;
-    color: var(--text-2);
-    background: var(--surface); border: 1px solid var(--line);
-  }
-  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
-  .pill.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 32%, transparent); }
-  .pill.on .dot { background: var(--ok); box-shadow: 0 0 10px var(--ok); animation: pulse 2.6s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity: .4; } }
-
+  .link-dot { width: 8px; height: 8px; border-radius: 50%; background: #555; display: inline-block; }
+  .link-state.on { color: #7ee2a8; }
+  .link-state.on .link-dot { background: #7ee2a8; box-shadow: 0 0 8px #7ee2a8; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 10px 16px; border-radius: var(--r-sm);
-    font-size: .86rem; font-weight: 600; white-space: nowrap;
-    color: var(--text);
-    background: var(--surface-2);
-    border: 1px solid var(--line-2);
-    transition: background .16s ease, border-color .16s ease, transform .1s ease, opacity .16s ease;
+    border: 1px solid var(--rule-strong);
+    background: var(--panel);
+    color: var(--ink);
+    padding: 9px 14px;
+    font-size: .7rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+    white-space: nowrap;
+    transition: background .1s ease, color .1s ease, transform .06s ease;
   }
-  .btn:hover:not(:disabled) { background: #1c2230; }
-  .btn:active:not(:disabled) { transform: scale(.98); }
-  .btn:disabled { opacity: .38; cursor: not-allowed; }
-  .btn.primary {
-    background: var(--accent); color: var(--on-accent); border-color: transparent;
-    box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 26%, transparent);
-  }
-  .btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
-  .btn.subtle { background: transparent; }
-  .btn.subtle:hover:not(:disabled) { background: var(--surface-2); }
+  .btn:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .btn.solid { background: var(--ink); color: var(--paper); }
+  .btn.solid:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
+  .btn.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .btn.off { background: var(--accent); border-color: var(--accent); color: #fff; }
   .btn.block { width: 100%; }
+  .masthead .btn {
+    border: 0; border-left: 1px solid #333; background: transparent; color: var(--paper);
+    padding: 0 20px; height: auto;
+  }
+  .masthead .btn:hover:not(:disabled) { background: var(--paper); color: var(--ink); }
 
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    padding: clamp(16px, 2vw, 22px);
+  /* ---------------- layout ---------------- */
+  .body { padding: 18px 18px 0; display: grid; gap: 18px; }
+  .columns { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+  .col { display: grid; gap: 18px; min-width: 0; }
+
+  .block {
+    background: var(--panel);
+    border: 1px solid var(--rule-strong);
     min-width: 0;
   }
-  .card-head {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; margin-bottom: 16px;
+  .block-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--rule-strong);
+    font-size: .66rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
   }
-  .card-title {
-    font-size: .7rem; font-weight: 700; letter-spacing: 1.3px;
-    text-transform: uppercase; color: var(--text-3);
-  }
-  .card-meta { font-size: .74rem; color: var(--text-3); }
+  .block-head .num { color: var(--ink-3); margin-right: 8px; }
+  .block-head .meta { font-weight: 500; color: var(--ink-3); letter-spacing: .08em; }
+  .block-body { padding: 14px 12px 16px; }
 
-  /* ---------------------------------------------------------------- hero */
-  .hero { padding-bottom: 18px; }
-  .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-  .hero-top h2 { font-size: 1.05rem; font-weight: 650; }
-  .hero-top p { font-size: .78rem; color: var(--text-3); margin-top: 2px; }
-  .tag {
-    font-size: .68rem; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
-    padding: 6px 10px; border-radius: 999px;
-    color: var(--text-2); background: var(--surface-2); border: 1px solid var(--line);
+  /* ---------------- screen / preview ---------------- */
+  .bezel {
+    background: var(--screen);
+    border-bottom: 1px solid var(--rule-strong);
+    padding: 10px 12px 6px;
+    position: relative;
   }
-  .tag.live { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 32%, transparent); }
-
-  .stage {
-    position: relative; border-radius: var(--r-md); overflow: hidden;
-    background:
-      radial-gradient(90% 120% at 50% 0%, #151a26 0%, #0a0d14 55%, #07080c 100%);
-    border: 1px solid var(--line);
-    padding: clamp(6px, 1.2vw, 12px) clamp(8px, 1.6vw, 16px);
+  .bezel::before, .bezel::after {
+    content: ""; position: absolute; width: 6px; height: 6px; background: var(--rule);
   }
-  .stage svg { display: block; width: 100%; height: auto; max-height: 240px; margin: 0 auto; overflow: visible; }
-  .headband { fill: none; stroke: rgba(255, 255, 255, 0.09); stroke-width: 7; stroke-linecap: round; }
-  .ear-outer { fill: url(#earFill); stroke: rgba(255, 255, 255, 0.14); stroke-width: 1.5; stroke-linejoin: round; }
-  .ear-inner { fill: rgba(255, 255, 255, 0.025); stroke: rgba(255, 255, 255, 0.05); stroke-width: 1; }
-  .led-strip { stroke: rgba(255, 255, 255, 0.045); stroke-width: 9; stroke-linecap: round; }
-  .led { transition: fill .07s linear; }
-  .led-end { font-family: var(--mono); font-size: 9px; fill: rgba(255,255,255,.28); }
+  .bezel::before { top: 6px; left: 6px; }
+  .bezel::after { top: 6px; right: 6px; }
+  #ears { display: block; width: 100%; height: auto; max-height: 230px; margin: 0 auto; overflow: visible; }
 
-  .hero-foot {
+  .readouts {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px; margin-top: 16px;
+    border-top: 1px solid var(--rule);
   }
-  @media (max-width: 560px) { .hero-foot { grid-template-columns: repeat(2, 1fr); } }
-  .metric {
-    background: var(--surface-2); border: 1px solid var(--line);
-    border-radius: var(--r-sm); padding: 10px 12px; min-width: 0;
+  .readout { padding: 9px 12px; border-right: 1px solid var(--rule); min-width: 0; }
+  .readout:last-child { border-right: 0; }
+  .readout .k { font-size: .58rem; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
+  .readout .v { font-size: .8rem; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 520px) { .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .readout:nth-child(2) { border-right: 0; } .readout:nth-child(1), .readout:nth-child(2) { border-bottom: 1px solid var(--rule); } }
+
+  /* ---------------- power ---------------- */
+  .rocker { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--rule-strong); }
+  .rocker .btn { border: 0; padding: 12px 8px; font-size: .72rem; }
+  .rocker .btn + .btn { border-left: 1px solid var(--rule-strong); }
+  .rocker .btn.on:hover:not(:disabled), .rocker .btn.off:hover:not(:disabled) { filter: brightness(1.08); }
+
+  .slider-row { margin-top: 16px; }
+  .slider-row:first-child { margin-top: 0; }
+  .slider-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
+  .slider-head label { font-size: .64rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+  .slider-head output {
+    font-size: .78rem; font-weight: 700;
+    border: 1px solid var(--rule-strong); padding: 1px 7px; min-width: 42px; text-align: right;
+    background: var(--paper);
   }
-  .metric .k { font-size: .64rem; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: var(--text-3); }
-  .metric .v { font-family: var(--mono); font-size: .86rem; font-weight: 600; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-  /* ---------------------------------------------------------------- grid */
-  .grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: clamp(14px, 2vw, 20px); align-items: start; }
-  @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-  .col { display: grid; gap: clamp(14px, 2vw, 20px); min-width: 0; }
-
-  /* ---------------------------------------------------------------- controls */
-  .power-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .btn.power { padding: 12px 10px; }
-  .btn.power.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); background: color-mix(in srgb, var(--ok) 8%, var(--surface-2)); }
-  .btn.power.off { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 36%, transparent); background: color-mix(in srgb, var(--danger) 7%, var(--surface-2)); }
-  .btn.power.on:hover:not(:disabled) { background: color-mix(in srgb, var(--ok) 14%, var(--surface-2)); }
-  .btn.power.off:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 12%, var(--surface-2)); }
-
-  .field { margin-top: 18px; }
-  .field-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
-  .field-head label { font-size: .78rem; font-weight: 600; color: var(--text-2); }
-  .field-head output { font-family: var(--mono); font-size: .82rem; font-weight: 600; }
-
   input[type="range"] {
     -webkit-appearance: none; appearance: none;
-    width: 100%; height: 5px; border-radius: 999px;
-    background: linear-gradient(90deg, var(--accent) var(--fill, 50%), rgba(255,255,255,.08) var(--fill, 50%));
-    outline: none;
+    width: 100%; height: 18px; background: transparent; outline: none;
+    background-image: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 10%);
+    background-size: 100% 6px; background-position: 0 bottom; background-repeat: no-repeat;
   }
+  input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: var(--rule); }
   input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
-    background: #fff; border: 4px solid var(--accent);
-    box-shadow: 0 2px 10px rgba(0,0,0,.55); cursor: grab;
+    -webkit-appearance: none; width: 12px; height: 18px; margin-top: -7px;
+    background: var(--ink); border: 0; border-radius: 0; cursor: ew-resize;
   }
+  input[type="range"]::-moz-range-track { height: 4px; background: var(--rule); }
   input[type="range"]::-moz-range-thumb {
-    width: 12px; height: 12px; border-radius: 50%;
-    background: #fff; border: 4px solid var(--accent);
-    box-shadow: 0 2px 10px rgba(0,0,0,.55); cursor: grab;
+    width: 12px; height: 18px; background: var(--ink); border: 0; border-radius: 0; cursor: ew-resize;
   }
-  input[type="range"]:disabled { opacity: .4; }
+  input[type="range"]:disabled { opacity: .35; }
 
-  /* ---------------------------------------------------------------- color */
-  .color-row { display: flex; align-items: center; gap: 14px; }
-  .color-well {
-    position: relative; width: 48px; height: 48px; flex: none; border-radius: 14px;
-    overflow: hidden; border: 1px solid var(--line-2);
-    box-shadow: 0 0 26px color-mix(in srgb, var(--accent) 34%, transparent);
+  /* ---------------- color ---------------- */
+  .color-row { display: flex; align-items: stretch; gap: 10px; }
+  .swatch-well {
+    position: relative; width: 58px; height: 58px; flex: none;
+    border: 1px solid var(--rule-strong); overflow: hidden;
+    background: var(--accent);
   }
-  .color-well input[type="color"] {
-    position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px);
+  .swatch-well input[type="color"] {
+    position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px);
     border: 0; padding: 0; background: none; cursor: pointer;
   }
-  .color-info { display: grid; gap: 2px; }
-  .color-info .k { font-size: .66rem; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: var(--text-3); }
-  .color-info .v { font-family: var(--mono); font-size: .94rem; font-weight: 600; letter-spacing: .3px; }
-
-  .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 14px; }
+  .color-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; flex: 1; min-width: 0; }
+  .color-meta .cell { border: 1px solid var(--rule); padding: 4px 8px; min-width: 0; }
+  .color-meta .k { font-size: .56rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  .color-meta .v { font-size: .76rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; }
   .swatch {
-    aspect-ratio: 1; border-radius: 10px; padding: 0;
-    border: 1px solid rgba(255,255,255,.14);
-    transition: transform .12s ease, box-shadow .12s ease;
+    aspect-ratio: 1; padding: 0; border: 1px solid var(--rule-strong);
+    position: relative; transition: transform .08s ease;
   }
   .swatch:hover { transform: translateY(-2px); }
-  .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+  .swatch[aria-pressed="true"]::after {
+    content: ""; position: absolute; inset: 3px; border: 2px solid #fff;
+    box-shadow: 0 0 0 1px var(--ink);
+  }
 
-  /* ---------------------------------------------------------------- modes */
-  .mode-group + .mode-group { margin-top: 18px; }
+  /* ---------------- modes ---------------- */
+  .mode-group + .mode-group { margin-top: 14px; }
   .mode-group h3 {
-    font-size: .66rem; font-weight: 700; letter-spacing: 1.1px;
-    text-transform: uppercase; color: var(--text-3); margin-bottom: 10px;
+    font-size: .58rem; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3);
+    margin-bottom: 5px; display: flex; align-items: center; gap: 8px;
   }
-  .mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(106px, 1fr)); gap: 8px; }
+  .mode-group h3::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
   .mode {
-    padding: 10px 6px; border-radius: 11px;
-    font-size: .79rem; font-weight: 550; text-align: center;
-    color: var(--text-2);
-    background: var(--surface-2); border: 1px solid var(--line);
+    display: flex; align-items: baseline; gap: 7px;
+    padding: 7px 8px; border: 0; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+    background: transparent; text-align: left;
+    font-size: .7rem; letter-spacing: .02em; color: var(--ink-2);
+    transition: background .08s ease, color .08s ease;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    transition: color .14s ease, border-color .14s ease, background .14s ease;
   }
-  .mode:hover:not(:disabled) { color: var(--text); border-color: var(--line-2); }
-  .mode[aria-pressed="true"] {
-    color: var(--text);
-    border-color: color-mix(in srgb, var(--accent) 58%, transparent);
-    background: color-mix(in srgb, var(--accent) 13%, var(--surface-2));
-  }
-  .mode:disabled { opacity: .38; cursor: not-allowed; }
+  .mode .idx { font-size: .58rem; color: var(--ink-3); flex: none; }
+  .mode:hover:not(:disabled) { background: var(--paper); color: var(--ink); }
+  .mode[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .mode[aria-pressed="true"] .idx { color: #9a978f; }
+  .mode:disabled { opacity: .35; cursor: not-allowed; }
 
-  /* ---------------------------------------------------------------- status + log */
-  .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-
-  .log {
-    font-family: var(--mono); font-size: .72rem; line-height: 1.65;
-    background: #0a0c11; border: 1px solid var(--line); border-radius: var(--r-sm);
-    padding: 11px 13px; max-height: 140px; overflow-y: auto;
+  /* ---------------- log ---------------- */
+  .terminal {
+    background: var(--screen); color: #d8d6cf;
+    border: 1px solid var(--rule-strong);
+    font-size: .68rem; line-height: 1.65;
+    padding: 10px 12px; max-height: 170px; overflow-y: auto;
     scrollbar-width: thin;
   }
-  .log:empty::before { content: "No activity yet."; color: var(--text-3); }
+  .terminal:empty::before { content: "> idle"; color: #6b6862; }
   .log-entry { display: flex; gap: 8px; }
-  .log-entry .t { color: var(--text-3); flex: none; }
-  .log-entry.info .m { color: #93c5fd; }
-  .log-entry.tx .m { color: #c4b5fd; }
-  .log-entry.rx .m { color: var(--ok); }
-  .log-entry.err .m { color: var(--danger); }
+  .log-entry .t { color: #6b6862; flex: none; }
+  .log-entry.info .m { color: #d8d6cf; }
+  .log-entry.tx .m { color: #8ab4ff; }
+  .log-entry.rx .m { color: #7ee2a8; }
+  .log-entry.err .m { color: #ff8a8a; }
+  .log-entry .p { color: #6b6862; flex: none; }
+
+  .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 
   .notice {
-    padding: 16px 18px; border-radius: var(--r-md);
-    background: color-mix(in srgb, var(--danger) 10%, var(--surface));
-    border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
-    color: #ffc9cf; font-size: .85rem; line-height: 1.55;
+    margin: 18px 18px 0; padding: 12px 14px;
+    border: 1px solid var(--accent); background: #fff;
+    font-size: .74rem; line-height: 1.6;
   }
   .hidden { display: none !important; }
 
   @media (max-width: 560px) {
-    .topbar-actions { width: 100%; }
-    .topbar-actions .btn { flex: 1; }
+    .masthead { flex-wrap: wrap; }
+    .masthead-right { width: 100%; border-top: 1px solid #333; }
+    .masthead .btn { flex: 1; padding: 11px 12px; }
+    .link-state { padding: 10px 14px; }
+    .body { padding: 12px 12px 0; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
@@ -280,112 +259,120 @@
 </style>
 </head>
 <body>
-<div class="app">
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M4 19V9.5L8.5 4 12 10l3.5-6L20 9.5V19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent)"/>
-        </svg>
-      </div>
+<div class="unit">
+  <header class="masthead">
+    <div class="masthead-left">
+      <svg class="glyph" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M5 26 V13 L12 4 L16 12 L20 4 L27 13 V26" />
+        <path d="M11 26 H21" />
+      </svg>
       <div>
-        <h1>c3cat LED Controller</h1>
-        <p>ESP32-C3 · 38 WS2812B · 16+7+15 strip · BLE</p>
+        <div class="brand-title">c3cat</div>
+        <div class="brand-sub">LED Control Unit · ESP32-C3 · 38 WS2812B</div>
       </div>
     </div>
-    <div class="topbar-actions">
-      <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Disconnected</span></span>
-      <button class="btn primary" id="connectBtn">Connect</button>
+    <div class="masthead-right">
+      <span class="link-state" id="linkState"><span class="link-dot"></span><span id="linkText">Offline</span></span>
+      <button class="btn" id="connectBtn">Connect</button>
     </div>
   </header>
 
   <div class="notice hidden" id="unsupported">
-    This browser doesn't support Web Bluetooth. Open this page in Chrome, Edge or
-    Opera (desktop or Android) over HTTPS or localhost.
+    Web Bluetooth is not available in this browser. Use Chrome, Edge or Opera
+    (desktop or Android) over HTTPS or localhost.
   </div>
 
-  <main class="app" id="main">
-    <!-- Preview -->
-    <section class="card hero">
-      <div class="hero-top">
-        <div>
-          <h2>Cat ear preview</h2>
-          <p id="heroNow">Static</p>
-        </div>
-        <span class="tag" id="previewTag">Simulated</span>
+  <main class="body" id="main">
+    <!-- 01 output -->
+    <section class="block">
+      <div class="block-head">
+        <span><span class="num">01</span>Output — LED array 38</span>
+        <span class="meta" id="previewTag">Simulated</span>
       </div>
-      <div class="stage">
+      <div class="bezel">
         <svg id="ears" viewBox="0 0 640 220" role="img" aria-label="Simulated LED cat ears"></svg>
       </div>
-      <div class="hero-foot">
-        <div class="metric"><div class="k">Mode</div><div class="v" id="statMode">Static</div></div>
-        <div class="metric"><div class="k">State</div><div class="v" id="statState">On</div></div>
-        <div class="metric"><div class="k">Brightness</div><div class="v" id="statBrightness">50</div></div>
-        <div class="metric"><div class="k">Speed</div><div class="v" id="statSpeed">50</div></div>
+      <div class="readouts">
+        <div class="readout"><div class="k">Program</div><div class="v" id="statMode">Static</div></div>
+        <div class="readout"><div class="k">State</div><div class="v" id="statState">On</div></div>
+        <div class="readout"><div class="k">Brightness</div><div class="v" id="statBrightness">50</div></div>
+        <div class="readout"><div class="k">Speed</div><div class="v" id="statSpeed">50</div></div>
       </div>
     </section>
 
-    <div class="grid">
-      <!-- Left column -->
+    <div class="columns">
       <div class="col">
-        <section class="card">
-          <div class="card-head"><span class="card-title">Power</span></div>
-          <div class="power-row">
-            <button class="btn power on" id="onBtn" disabled>On</button>
-            <button class="btn power off" id="offBtn" disabled>Off</button>
-          </div>
-          <div class="field">
-            <div class="field-head">
-              <label for="brightness">Brightness</label>
-              <output id="brightnessOut" for="brightness">50</output>
+        <!-- 02 power -->
+        <section class="block">
+          <div class="block-head"><span><span class="num">02</span>Power</span></div>
+          <div class="block-body">
+            <div class="rocker">
+              <button class="btn on" id="onBtn" disabled>On</button>
+              <button class="btn off" id="offBtn" disabled>Off</button>
             </div>
-            <input type="range" id="brightness" min="0" max="255" value="50" disabled />
-          </div>
-          <div class="field">
-            <div class="field-head">
-              <label for="speed">Speed</label>
-              <output id="speedOut" for="speed">50</output>
+            <div class="slider-row" style="margin-top:16px">
+              <div class="slider-head">
+                <label for="brightness">Brightness</label>
+                <output id="brightnessOut" for="brightness">50</output>
+              </div>
+              <input type="range" id="brightness" min="0" max="255" value="50" disabled />
             </div>
-            <input type="range" id="speed" min="1" max="100" value="50" disabled />
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="speed">Speed</label>
+                <output id="speedOut" for="speed">50</output>
+              </div>
+              <input type="range" id="speed" min="1" max="100" value="50" disabled />
+            </div>
           </div>
         </section>
 
-        <section class="card">
-          <div class="card-head"><span class="card-title">Color</span></div>
-          <div class="color-row">
-            <div class="color-well">
-              <input type="color" id="colorPicker" value="#ff2d55" aria-label="Pick a color" disabled />
+        <!-- 03 color -->
+        <section class="block">
+          <div class="block-head"><span><span class="num">03</span>Color</span></div>
+          <div class="block-body">
+            <div class="color-row">
+              <div class="swatch-well">
+                <input type="color" id="colorPicker" value="#e03131" aria-label="Pick a color" disabled />
+              </div>
+              <div class="color-meta">
+                <div class="cell"><div class="k">Hex</div><div class="v" id="colorHex">#E03131</div></div>
+                <div class="cell"><div class="k">RGB</div><div class="v" id="colorRgb">224,49,49</div></div>
+              </div>
             </div>
-            <div class="color-info">
-              <span class="k">Selected</span>
-              <span class="v" id="colorHex">#FF2D55</span>
-            </div>
+            <div class="swatches" id="swatches"></div>
           </div>
-          <div class="swatches" id="swatches"></div>
         </section>
       </div>
 
-      <!-- Right column -->
       <div class="col">
-        <section class="card">
-          <div class="card-head">
-            <span class="card-title">Animation modes</span>
-            <span class="card-meta" id="modeCount"></span>
+        <!-- 04 program -->
+        <section class="block">
+          <div class="block-head">
+            <span><span class="num">04</span>Program</span>
+            <span class="meta" id="modeCount"></span>
           </div>
-          <div id="modes"></div>
-        </section>
-
-        <section class="card">
-          <div class="card-head"><span class="card-title">Device</span></div>
-          <div class="actions-row" style="margin-top:0">
-            <button class="btn subtle" id="statusBtn" disabled>Refresh status</button>
-            <button class="btn subtle" id="clearBtn" disabled>Clear strip</button>
+          <div class="block-body">
+            <div id="modes"></div>
           </div>
         </section>
 
-        <section class="card">
-          <div class="card-head"><span class="card-title">Log</span></div>
-          <div class="log" id="log" aria-live="polite"></div>
+        <!-- 05 device + log -->
+        <section class="block">
+          <div class="block-head"><span><span class="num">05</span>Device</span></div>
+          <div class="block-body">
+            <div class="actions-row" style="margin-top:0">
+              <button class="btn" id="statusBtn" disabled>Refresh status</button>
+              <button class="btn" id="clearBtn" disabled>Clear strip</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="block">
+          <div class="block-head"><span><span class="num">06</span>Log</span></div>
+          <div class="block-body" style="padding:10px 12px 12px">
+            <div class="terminal" id="log" aria-live="polite"></div>
+          </div>
         </section>
       </div>
     </div>
@@ -443,9 +430,9 @@ const MODE_GROUPS = [
 const MODE_NAMES = Object.fromEntries(MODE_GROUPS.flatMap(g => g.modes));
 
 const PALETTE = [
-  '#ff2d55', '#ff9f0a', '#ffd60a', '#34c759',
-  '#00c2ff', '#5e5ce6', '#bf5af2', '#ff69b4',
-  '#00ffa3', '#00d1b2', '#ff7f50', '#ffffff',
+  '#e03131', '#f08c00', '#f2c200', '#2f9e44',
+  '#0091ff', '#5e5ce6', '#ae3ec9', '#f06595',
+  '#00c896', '#0ca678', '#ff7f50', '#ffffff',
 ];
 const PARTY_COLORS = [
   [255, 0, 0], [255, 165, 0], [255, 255, 0], [0, 255, 0],
@@ -499,7 +486,7 @@ function heatColor(v) {
 const Preview = {
   svg: null, leds: [], positions: [],
   raf: null, last: 0, t: 0, connected: false,
-  state: { mode: 0, brightness: 50, speed: 50, color: [255, 45, 85], running: true },
+  state: { mode: 0, brightness: 50, speed: 50, color: [224, 49, 49], running: true },
 
   /* Ear geometry (SVG viewBox 640 x 220). */
   EARS: [
@@ -552,27 +539,29 @@ const Preview = {
     const svg = this.svg;
     svg.innerHTML = '';
 
-    // Defs: glow filter + ear gradient
+    // Defs: LED glow filter + ear fill
     const defs = document.createElementNS(NS, 'defs');
     defs.innerHTML = `
-      <filter id="glow" x="-120%" y="-120%" width="340%" height="340%">
-        <feGaussianBlur stdDeviation="2.4" result="blur"/>
+      <filter id="glow" x="-140%" y="-140%" width="380%" height="380%">
+        <feGaussianBlur stdDeviation="2.2" result="blur"/>
         <feMerge>
-          <feMergeNode in="blur"/>
           <feMergeNode in="blur"/>
           <feMergeNode in="SourceGraphic"/>
         </feMerge>
       </filter>
       <linearGradient id="earFill" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.085"/>
-        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.015"/>
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.10"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02"/>
       </linearGradient>`;
     svg.appendChild(defs);
 
     // Headband arc behind the ears
     const band = document.createElementNS(NS, 'path');
-    band.setAttribute('class', 'headband');
     band.setAttribute('d', 'M 62 190 Q 320 250 578 190');
+    band.setAttribute('fill', 'none');
+    band.setAttribute('stroke', 'rgba(255,255,255,0.10)');
+    band.setAttribute('stroke-width', '7');
+    band.setAttribute('stroke-linecap', 'round');
     svg.appendChild(band);
 
     // Ear silhouettes (soft rounded tip, gently curved base)
@@ -589,23 +578,28 @@ const Preview = {
       const p1 = [tx - u1[0] * r, ty - u1[1] * r];
       const p2 = [tx - u2[0] * r, ty - u2[1] * r];
       const outerPath = document.createElementNS(NS, 'path');
-      outerPath.setAttribute('class', 'ear-outer');
       outerPath.setAttribute('d',
         `M ${ix} ${iy} ` +
         `L ${p1[0].toFixed(1)} ${p1[1].toFixed(1)} ` +
         `Q ${tx} ${ty} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)} ` +
         `L ${ox} ${oy} ` +
         `Q ${((ix + ox) / 2).toFixed(1)} ${iy + 20} ${ix} ${iy} Z`);
+      outerPath.setAttribute('fill', 'url(#earFill)');
+      outerPath.setAttribute('stroke', 'rgba(255,255,255,0.16)');
+      outerPath.setAttribute('stroke-width', '1.5');
+      outerPath.setAttribute('stroke-linejoin', 'round');
       svg.appendChild(outerPath);
 
       const innerPath = document.createElementNS(NS, 'path');
-      innerPath.setAttribute('class', 'ear-inner');
       const cx = (ix + ox + tx) / 3;
       const cy = (iy + oy + ty) / 3;
       const shrink = (p, f) => [cx + (p[0] - cx) * f, cy + (p[1] - cy) * f];
       const a = shrink([ix, iy], 0.62), b = shrink([tx, ty], 0.62), c = shrink([ox, oy], 0.62);
       innerPath.setAttribute('d',
         `M ${a[0]} ${a[1]} Q ${b[0]} ${b[1]} ${c[0]} ${c[1]} Q ${cx} ${Math.max(a[1], c[1]) + 8} ${a[0]} ${a[1]} Z`);
+      innerPath.setAttribute('fill', 'rgba(255,255,255,0.025)');
+      innerPath.setAttribute('stroke', 'rgba(255,255,255,0.05)');
+      innerPath.setAttribute('stroke-width', '1');
       svg.appendChild(innerPath);
     }
 
@@ -622,8 +616,10 @@ const Preview = {
 
     // Faint continuous backing strip following all 38 LEDs.
     const backing = document.createElementNS(NS, 'path');
-    backing.setAttribute('class', 'led-strip');
     backing.setAttribute('fill', 'none');
+    backing.setAttribute('stroke', 'rgba(255,255,255,0.06)');
+    backing.setAttribute('stroke-width', '9');
+    backing.setAttribute('stroke-linecap', 'round');
     backing.setAttribute('d', this.positions
       .map((p, idx) => `${idx ? 'L' : 'M'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
       .join(' '));
@@ -632,11 +628,10 @@ const Preview = {
     this.leds = [];
     for (const p of this.positions) {
       const c = document.createElementNS(NS, 'circle');
-      c.setAttribute('class', 'led');
       c.setAttribute('cx', p.x.toFixed(1));
       c.setAttribute('cy', p.y.toFixed(1));
       c.setAttribute('r', '4.1');
-      c.setAttribute('fill', '#1b2030');
+      c.setAttribute('fill', '#1a1a1c');
       ledsGroup.appendChild(c);
       this.leds.push(c);
     }
@@ -646,10 +641,12 @@ const Preview = {
     const last = this.positions[this.positions.length - 1];
     const marker = (p, text, anchor, dx) => {
       const t = document.createElementNS(NS, 'text');
-      t.setAttribute('class', 'led-end');
       t.setAttribute('x', (p.x + dx).toFixed(1));
       t.setAttribute('y', (p.y + 3).toFixed(1));
       t.setAttribute('text-anchor', anchor);
+      t.setAttribute('font-family', 'ui-monospace, Menlo, monospace');
+      t.setAttribute('font-size', '9');
+      t.setAttribute('fill', 'rgba(255,255,255,.32)');
       t.textContent = text;
       svg.appendChild(t);
     };
@@ -849,7 +846,7 @@ class LedController {
     this.writeQueue = Promise.resolve();
     this.state = {
       mode: 0, brightness: 50, speed: 50,
-      color: [255, 45, 85], running: true,
+      color: [224, 49, 49], running: true,
     };
     this.colorTimer = null;
     this.brightTimer = null;
@@ -857,9 +854,9 @@ class LedController {
 
     this.buildUi();
     this.bind();
-    this.setColorUi('#ff2d55');
+    this.setColorUi('#e03131');
     this.syncUi();
-    this.log('Ready. Click Connect to pair with the ESP32.', 'info');
+    this.log('Ready. Click CONNECT to pair with the ESP32.', 'info');
   }
 
   /* -------------------------------------------------------------- build */
@@ -894,14 +891,20 @@ class LedController {
         b.dataset.mode = id;
         b.disabled = true;
         b.setAttribute('aria-pressed', 'false');
-        b.textContent = name;
+        const idx = document.createElement('span');
+        idx.className = 'idx';
+        idx.textContent = String(id).padStart(2, '0');
+        const label = document.createElement('span');
+        label.textContent = name;
+        b.appendChild(idx);
+        b.appendChild(label);
         grid.appendChild(b);
         total++;
       }
       wrap.appendChild(grid);
       modesEl.appendChild(wrap);
     }
-    $('modeCount').textContent = `${total} modes`;
+    $('modeCount').textContent = `${total} programs`;
   }
 
   bind() {
@@ -930,7 +933,6 @@ class LedController {
       const v = Number(e.target.value);
       this.state.brightness = v;
       $('brightnessOut').textContent = v;
-      this.paintRange(e.target);
       this.syncUi();
       clearTimeout(this.brightTimer);
       this.brightTimer = setTimeout(() => this.send(`BRIGHTNESS:${v}`), 70);
@@ -940,7 +942,6 @@ class LedController {
       const v = Number(e.target.value);
       this.state.speed = v;
       $('speedOut').textContent = v;
-      this.paintRange(e.target);
       this.syncUi();
       clearTimeout(this.speedTimer);
       this.speedTimer = setTimeout(() => this.send(`SPEED:${v}`), 70);
@@ -1003,12 +1004,11 @@ class LedController {
   }
 
   setConnectedUi(on) {
-    $('pill').classList.toggle('on', on);
-    $('pillText').textContent = on ? 'Connected' : 'Disconnected';
+    $('linkState').classList.toggle('on', on);
+    $('linkText').textContent = on ? 'Online' : 'Offline';
     $('connectBtn').textContent = on ? 'Disconnect' : 'Connect';
-    $('connectBtn').classList.toggle('primary', !on);
+    $('connectBtn').classList.toggle('solid', !on);
     $('previewTag').textContent = on ? 'Live' : 'Simulated';
-    $('previewTag').classList.toggle('live', on);
 
     const ids = ['onBtn', 'offBtn', 'clearBtn', 'statusBtn', 'colorPicker', 'brightness', 'speed'];
     for (const id of ids) $(id).disabled = !on;
@@ -1076,9 +1076,8 @@ class LedController {
     this.state.color = [r, g, b];
     $('colorPicker').value = hex;
     $('colorHex').textContent = hex.toUpperCase();
-    document.documentElement.style.setProperty('--accent', hex);
-    const lum = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
-    document.documentElement.style.setProperty('--on-accent', lum > 0.62 ? '#0a0c10' : '#ffffff');
+    $('colorRgb').textContent = `${r},${g},${b}`;
+    document.querySelector('.swatch-well').style.background = hex;
     document.querySelectorAll('.swatch').forEach(el => {
       el.setAttribute('aria-pressed', String(el.dataset.color.toLowerCase() === hex.toLowerCase()));
     });
@@ -1093,10 +1092,7 @@ class LedController {
     $('brightnessOut').textContent = st.brightness;
     $('speed').value = st.speed;
     $('speedOut').textContent = st.speed;
-    this.paintRange($('brightness'));
-    this.paintRange($('speed'));
 
-    $('heroNow').textContent = modeName;
     $('statMode').textContent = modeName;
     $('statState').textContent = st.running ? 'On' : 'Off';
     $('statBrightness').textContent = st.brightness;
@@ -1109,12 +1105,6 @@ class LedController {
     Preview.state = { ...st };
   }
 
-  paintRange(input) {
-    const min = Number(input.min), max = Number(input.max);
-    const pct = ((Number(input.value) - min) / (max - min)) * 100;
-    input.style.setProperty('--fill', `${pct}%`);
-  }
-
   /* -------------------------------------------------------------- log */
   log(message, kind = 'info') {
     const row = document.createElement('div');
@@ -1123,10 +1113,14 @@ class LedController {
     const t = document.createElement('span');
     t.className = 't';
     t.textContent = time;
+    const p = document.createElement('span');
+    p.className = 'p';
+    p.textContent = kind === 'tx' ? '>' : kind === 'rx' ? '<' : kind === 'err' ? '!' : '#';
     const m = document.createElement('span');
     m.className = 'm';
     m.textContent = message;
     row.appendChild(t);
+    row.appendChild(p);
     row.appendChild(m);
 
     const log = $('log');
@@ -1144,7 +1138,7 @@ if ('bluetooth' in navigator) {
   $('unsupported').classList.remove('hidden');
   $('main').classList.add('hidden');
   $('connectBtn').disabled = true;
-  $('pillText').textContent = 'Unsupported';
+  $('linkText').textContent = 'Unsupported';
 }
 </script>
 </body>
