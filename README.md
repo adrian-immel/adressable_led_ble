@@ -1,15 +1,17 @@
 # ESP32 Addressable LED BLE Controller
 
-An ESP32-C3 (ESP32-C3-DevKitM-1) driving a 38-LED WS2812B strip over BLE,
-controlled from a browser via Web Bluetooth. Includes 24 animation modes,
+An ESP32-C3 (ESP32-C3-DevKitM-1) driving 38 WS2812B LEDs mounted on c3cat
+cat ears (19 LEDs per ear) over BLE,
+controlled from a browser via Web Bluetooth. Includes 26 animation modes,
 a redesigned web UI, and a modular firmware architecture.
 
 ## Features
 
-- **24 animation modes** – classic (static, rainbow, fade, chase, strobe,
+- **26 animation modes** – classic (static, rainbow, fade, chase, strobe,
   theater, fire, wave, sparkle, comet, breathe, twinkle, police, gradient),
   party (party strobe, disco, rave, party chase, rainbow chase, gradient
-  twinkle) and ambient (color wipe, ocean, plasma, fireworks).
+  twinkle), ambient (color wipe, ocean, plasma, fireworks) and cat-ear
+  effects (ears alternate, ears pulse).
 - **BLE control** – single GATT service/characteristic, UTF-8 text commands,
   status notifications.
 - **Web UI** (`index.html`) – responsive, no dependencies, live status sync,
@@ -53,7 +55,7 @@ Commands (UTF-8 text written to the characteristic):
 | `STATUS`             | Request a status notification            |
 | `COLOR:r,g,b`        | Base color, each 0–255                   |
 | `BRIGHTNESS:0-255`   | Master brightness                        |
-| `MODE:0-23`          | Animation mode (see `config.h`)          |
+| `MODE:0-25`          | Animation mode (see `config.h`)          |
 | `SPEED:1-100`        | Animation speed                          |
 
 Status notification format:
@@ -94,7 +96,7 @@ stay in sync with the firmware.
 ## Adding a new animation
 
 1. Add an enum value to `AnimationMode` in `src/config.h` (before
-   `MODE_COUNT`) and update the `MODE:0-23` range in the docs/UI.
+   `MODE_COUNT`) and update the `MODE:0-25` range in the docs/UI.
 2. Declare `void animYourEffect();` in `src/animations.h`.
 3. Implement it in `src/animations.cpp` (draw into `leds_`).
 4. Add `&AnimationEngine::animYourEffect` to `kAnimations` in

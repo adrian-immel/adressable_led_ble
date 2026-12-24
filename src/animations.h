@@ -99,6 +99,8 @@ class AnimationEngine {
   void animOcean();
   void animPlasma();
   void animFireworks();
+  void animEarsAlternate();
+  void animEarsPulse();
 
   // --- helpers ----------------------------------------------------------
   static CRGB wheel(uint8_t pos);

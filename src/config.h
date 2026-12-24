@@ -5,10 +5,20 @@
 // ---------------------------------------------------------------------------
 // Hardware
 // ---------------------------------------------------------------------------
+// The 38 LEDs are mounted on a pair of c3cat cat ears (CCCHH c3cat).
+// Each ear carries one 19-LED run; index 0..18 = left ear, 19..37 = right ear.
 #define LED_PIN     5
 #define NUM_LEDS    38
 #define LED_TYPE    WS2812B
 #define COLOR_ORDER GRB
+
+#define NUM_EARS     2
+#define LEDS_PER_EAR (NUM_LEDS / NUM_EARS)
+
+// Ear layout helpers
+inline uint8_t earOf(uint8_t led) { return led / LEDS_PER_EAR; }
+inline uint8_t posInEar(uint8_t led) { return led % LEDS_PER_EAR; }
+inline bool isLeftEar(uint8_t led) { return led < LEDS_PER_EAR; }
 
 // ---------------------------------------------------------------------------
 // BLE
@@ -49,7 +59,10 @@ enum AnimationMode : uint8_t {
   MODE_OCEAN = 21,
   MODE_PLASMA = 22,
   MODE_FIREWORKS = 23,
-  MODE_COUNT = 24
+  // Cat-ear specific
+  MODE_EARS_ALTERNATE = 24,
+  MODE_EARS_PULSE = 25,
+  MODE_COUNT = 26
 };
 
 // ---------------------------------------------------------------------------

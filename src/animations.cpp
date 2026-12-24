@@ -130,6 +130,8 @@ void AnimationEngine::step() {
       &AnimationEngine::animOcean,
       &AnimationEngine::animPlasma,
       &AnimationEngine::animFireworks,
+      &AnimationEngine::animEarsAlternate,
+      &AnimationEngine::animEarsPulse,
   };
 
   if (params_.mode < MODE_COUNT) {
@@ -461,6 +463,31 @@ void AnimationEngine::animFireworks() {
     addGlow(s.x - 1, s.color, 80);
     addGlow(s.x + 1, s.color, 80);
     --s.life;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Cat-ear specific effects
+// ---------------------------------------------------------------------------
+void AnimationEngine::animEarsAlternate() {
+  // Left and right ears alternate colors (classic cat-ear look).
+  const CRGB other = toggle_ ? params_.color : wheel(static_cast<uint8_t>(hue_ + 128));
+  for (uint8_t i = 0; i < NUM_LEDS; ++i) {
+    leds_[i] = isLeftEar(i) ? params_.color : other;
+  }
+  toggle_ = !toggle_;
+  if (!toggle_) hue_ += 12;
+}
+
+void AnimationEngine::animEarsPulse() {
+  // Both ears pulse from base to tip, one ear slightly out of phase.
+  const uint8_t breath = beatsin8(18, 0, 255);
+  for (uint8_t i = 0; i < NUM_LEDS; ++i) {
+    const uint8_t p = posInEar(i);
+    const uint8_t phase = static_cast<uint8_t>(breath + (earOf(i) ? 64 : 0));
+    const uint8_t wave = sin8(static_cast<uint8_t>(phase + p * 14));
+    leds_[i] = params_.color;
+    leds_[i].nscale8(wave);
   }
 }
 
