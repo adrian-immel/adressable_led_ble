@@ -480,12 +480,13 @@ void AnimationEngine::animEarsAlternate() {
 }
 
 void AnimationEngine::animEarsPulse() {
-  // Both ears pulse from base to tip, one ear slightly out of phase.
+  // Each ear's strip pulses from one side to the other; right ear slightly
+  // out of phase. The LEDs run across the ear, not from its center.
   const uint8_t breath = beatsin8(18, 0, 255);
   for (uint8_t i = 0; i < NUM_LEDS; ++i) {
-    const uint8_t p = posInEar(i);
+    const uint8_t across = acrossEar(i);
     const uint8_t phase = static_cast<uint8_t>(breath + (earOf(i) ? 64 : 0));
-    const uint8_t wave = sin8(static_cast<uint8_t>(phase + p * 14));
+    const uint8_t wave = sin8(static_cast<uint8_t>(phase + across));
     leds_[i] = params_.color;
     leds_[i].nscale8(wave);
   }

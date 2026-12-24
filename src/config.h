@@ -6,7 +6,9 @@
 // Hardware
 // ---------------------------------------------------------------------------
 // The 38 LEDs are mounted on a pair of c3cat cat ears (CCCHH c3cat).
-// Each ear carries one 19-LED run; index 0..18 = left ear, 19..37 = right ear.
+// Each ear carries one 19-LED strip that runs across the ear from one side
+// to the other (not along the tip/center): index 0..18 = left ear,
+// 19..37 = right ear.
 #define LED_PIN     4
 #define NUM_LEDS    38
 #define LED_TYPE    WS2812B
@@ -19,6 +21,10 @@
 inline uint8_t earOf(uint8_t led) { return led / LEDS_PER_EAR; }
 inline uint8_t posInEar(uint8_t led) { return led % LEDS_PER_EAR; }
 inline bool isLeftEar(uint8_t led) { return led < LEDS_PER_EAR; }
+// Position along the strip across the ear (0 = one side, 255 = other side).
+inline uint8_t acrossEar(uint8_t led) {
+  return static_cast<uint8_t>((posInEar(led) * 255) / (LEDS_PER_EAR - 1));
+}
 
 // ---------------------------------------------------------------------------
 // BLE

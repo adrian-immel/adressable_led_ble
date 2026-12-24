@@ -4,264 +4,273 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#0a0c10" />
-<title>ESP32 LED Controller</title>
+<title>c3cat LED Controller</title>
 <style>
+  /* ---------------------------------------------------------------- tokens */
   :root {
-    --bg: #0a0c10;
-    --surface: #12151c;
-    --surface-2: #171b24;
+    --bg: #080a0f;
+    --bg-elev: #0d1017;
+    --surface: #11151d;
+    --surface-2: #161b25;
     --line: rgba(255, 255, 255, 0.07);
-    --line-strong: rgba(255, 255, 255, 0.13);
+    --line-2: rgba(255, 255, 255, 0.12);
     --text: #eef1f7;
-    --muted: #8b93a7;
-    --faint: #5c6478;
+    --text-2: #a3adc2;
+    --text-3: #6b768d;
     --accent: #ff2d55;
-    --accent-soft: rgba(255, 45, 85, 0.14);
+    --on-accent: #ffffff;
     --ok: #3ddc97;
+    --warn: #ffb020;
     --danger: #ff5d6c;
-    --radius: 18px;
-    --radius-sm: 12px;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --r-lg: 20px;
+    --r-md: 14px;
+    --r-sm: 10px;
     --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { color-scheme: dark; }
   body {
     min-height: 100vh;
     font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
     color: var(--text);
     background:
-      radial-gradient(900px 500px at 15% -15%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 65%),
-      radial-gradient(800px 450px at 100% 0%, rgba(70, 110, 255, 0.10), transparent 60%),
+      radial-gradient(1000px 520px at 12% -12%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 60%),
+      radial-gradient(900px 480px at 100% 0%, rgba(70, 110, 255, 0.09), transparent 55%),
       var(--bg);
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     display: flex;
     justify-content: center;
-    padding: 28px 20px 56px;
-    transition: background-color .4s ease;
+    padding: clamp(16px, 3vw, 36px) clamp(14px, 2.5vw, 28px) 64px;
   }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  .app { width: 100%; max-width: 1040px; display: grid; gap: 20px; }
+  /* ---------------------------------------------------------------- layout */
+  .app { width: 100%; max-width: 1080px; display: grid; gap: clamp(14px, 2vw, 20px); }
 
-  /* ---------- header ---------- */
   .topbar {
     display: flex; align-items: center; justify-content: space-between;
     gap: 16px; flex-wrap: wrap;
   }
-  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
   .brand-mark {
-    width: 42px; height: 42px; border-radius: 13px; flex: none;
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
-    display: grid; grid-template-columns: repeat(3, 5px); gap: 4px;
-    place-content: center;
-    box-shadow: inset 0 0 18px color-mix(in srgb, var(--accent) 18%, transparent);
+    width: 44px; height: 44px; flex: none; border-radius: 14px;
+    display: grid; place-items: center;
+    background: linear-gradient(160deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--line-2);
+    box-shadow: inset 0 0 24px color-mix(in srgb, var(--accent) 16%, transparent);
   }
-  .brand-mark i {
-    width: 5px; height: 5px; border-radius: 50%;
-    background: var(--faint);
-    transition: background .3s ease, box-shadow .3s ease;
-  }
-  .brand-mark i.lit { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
-  .brand h1 { font-size: 1.12rem; font-weight: 650; letter-spacing: .2px; line-height: 1.25; }
-  .brand h1 small {
-    display: block; font-size: .74rem; font-weight: 500; color: var(--muted);
-    letter-spacing: .4px; margin-top: 2px;
-  }
-  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .brand-mark svg { width: 24px; height: 24px; }
+  .brand h1 { font-size: clamp(1.02rem, 1.6vw, 1.16rem); font-weight: 650; letter-spacing: .1px; }
+  .brand p { font-size: .78rem; color: var(--text-3); margin-top: 1px; }
+
+  .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
   .pill {
     display: inline-flex; align-items: center; gap: 8px;
-    font-size: .76rem; font-weight: 600; letter-spacing: .3px;
-    padding: 8px 13px; border-radius: 999px;
+    padding: 9px 14px; border-radius: 999px;
+    font-size: .78rem; font-weight: 600; letter-spacing: .2px;
+    color: var(--text-2);
     background: var(--surface); border: 1px solid var(--line);
-    color: var(--muted);
   }
-  .pill .led { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
-  .pill.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
-  .pill.on .led { background: var(--ok); box-shadow: 0 0 9px var(--ok); animation: blink 2.4s ease-in-out infinite; }
-  @keyframes blink { 50% { opacity: .45; } }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
+  .pill.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 32%, transparent); }
+  .pill.on .dot { background: var(--ok); box-shadow: 0 0 10px var(--ok); animation: pulse 2.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .4; } }
 
   .btn {
-    border: 1px solid var(--line-strong);
-    background: var(--surface);
-    border-radius: var(--radius-sm);
-    padding: 11px 18px;
-    font-size: .86rem; font-weight: 600;
-    transition: background .18s ease, border-color .18s ease, transform .12s ease, opacity .18s ease;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 16px; border-radius: var(--r-sm);
+    font-size: .86rem; font-weight: 600; white-space: nowrap;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--line-2);
+    transition: background .16s ease, border-color .16s ease, transform .1s ease, opacity .16s ease;
   }
-  .btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--line-strong); }
+  .btn:hover:not(:disabled) { background: #1c2230; }
   .btn:active:not(:disabled) { transform: scale(.98); }
   .btn:disabled { opacity: .38; cursor: not-allowed; }
   .btn.primary {
-    background: var(--accent);
-    border-color: transparent;
-    color: var(--on-accent, #fff);
-    box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 28%, transparent);
+    background: var(--accent); color: var(--on-accent); border-color: transparent;
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 26%, transparent);
   }
   .btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
-  .btn.ghost { background: transparent; }
-  .btn.ghost:hover:not(:disabled) { background: var(--surface); }
+  .btn.subtle { background: transparent; }
+  .btn.subtle:hover:not(:disabled) { background: var(--surface-2); }
   .btn.block { width: 100%; }
 
-  /* ---------- layout ---------- */
   .card {
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 20px;
+    border-radius: var(--r-lg);
+    padding: clamp(16px, 2vw, 22px);
     min-width: 0;
   }
-  .card-title {
-    font-size: .7rem; font-weight: 700; letter-spacing: 1.4px;
-    text-transform: uppercase; color: var(--muted); margin-bottom: 16px;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  }
-  .card-title span { font-weight: 500; letter-spacing: .2px; text-transform: none; font-size: .74rem; color: var(--faint); }
-
-  /* ---------- preview ---------- */
-  .preview-card { padding-bottom: 18px; min-width: 0; }
-  .preview-wrap {
-    position: relative; border-radius: 14px; overflow: hidden;
-    background: #06070a; border: 1px solid var(--line);
-    padding: 26px 14px; width: 100%; max-width: 100%;
-  }
-  .preview-wrap::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(180deg, rgba(255,255,255,.035), transparent 40%);
-  }
-  #strip { display: block; width: 100%; height: 132px; }
-  .preview-meta {
+  .card-head {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; margin-top: 14px; flex-wrap: wrap;
+    gap: 12px; margin-bottom: 16px;
   }
-  .preview-meta .now { font-size: .86rem; font-weight: 600; }
-  .preview-meta .now b { color: var(--accent); }
-  .preview-meta .hint { font-size: .74rem; color: var(--faint); }
-  .preview-meta .hint b { color: var(--muted); font-family: var(--mono); font-weight: 600; }
+  .card-title {
+    font-size: .7rem; font-weight: 700; letter-spacing: 1.3px;
+    text-transform: uppercase; color: var(--text-3);
+  }
+  .card-meta { font-size: .74rem; color: var(--text-3); }
 
-  /* ---------- main grid ---------- */
-  .grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
-  @media (max-width: 880px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-  .col { display: grid; gap: 20px; min-width: 0; }
+  /* ---------------------------------------------------------------- hero */
+  .hero { padding-bottom: 18px; }
+  .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .hero-top h2 { font-size: 1.05rem; font-weight: 650; }
+  .hero-top p { font-size: .78rem; color: var(--text-3); margin-top: 2px; }
+  .tag {
+    font-size: .68rem; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+    padding: 6px 10px; border-radius: 999px;
+    color: var(--text-2); background: var(--surface-2); border: 1px solid var(--line);
+  }
+  .tag.live { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 32%, transparent); }
 
-  /* ---------- controls ---------- */
+  .stage {
+    position: relative; border-radius: var(--r-md); overflow: hidden;
+    background: radial-gradient(120% 140% at 50% 0%, #12141c 0%, #07080c 70%);
+    border: 1px solid var(--line);
+    padding: clamp(10px, 2vw, 20px) clamp(8px, 2vw, 20px) clamp(6px, 1.5vw, 12px);
+  }
+  .stage svg { display: block; width: 100%; height: auto; max-height: 300px; overflow: visible; }
+  .ear-body { fill: rgba(255, 255, 255, 0.028); stroke: rgba(255, 255, 255, 0.10); stroke-width: 1.5; stroke-linejoin: round; }
+  .headband { fill: none; stroke: rgba(255, 255, 255, 0.07); stroke-width: 6; stroke-linecap: round; }
+  .led-strip { stroke: rgba(255, 255, 255, 0.06); stroke-width: 9; stroke-linecap: round; }
+  .led { transition: fill .08s linear; }
+  .led-index { font-family: var(--mono); font-size: 9px; fill: rgba(255,255,255,.22); text-anchor: middle; }
+
+  .hero-foot {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px; margin-top: 16px;
+  }
+  @media (max-width: 560px) { .hero-foot { grid-template-columns: repeat(2, 1fr); } }
+  .metric {
+    background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: var(--r-sm); padding: 10px 12px; min-width: 0;
+  }
+  .metric .k { font-size: .64rem; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: var(--text-3); }
+  .metric .v { font-family: var(--mono); font-size: .86rem; font-weight: 600; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ---------------------------------------------------------------- grid */
+  .grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: clamp(14px, 2vw, 20px); align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .col { display: grid; gap: clamp(14px, 2vw, 20px); min-width: 0; }
+
+  /* ---------------------------------------------------------------- controls */
   .power-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .btn.power { display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .btn.power.on { border-color: color-mix(in srgb, var(--ok) 45%, transparent); color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--surface)); }
-  .btn.power.off { border-color: color-mix(in srgb, var(--danger) 40%, transparent); color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
-  .btn.power.on:hover:not(:disabled) { background: color-mix(in srgb, var(--ok) 16%, var(--surface)); }
-  .btn.power.off:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); }
+  .btn.power { padding: 12px 10px; }
+  .btn.power.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); background: color-mix(in srgb, var(--ok) 8%, var(--surface-2)); }
+  .btn.power.off { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 36%, transparent); background: color-mix(in srgb, var(--danger) 7%, var(--surface-2)); }
+  .btn.power.on:hover:not(:disabled) { background: color-mix(in srgb, var(--ok) 14%, var(--surface-2)); }
+  .btn.power.off:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 12%, var(--surface-2)); }
 
   .field { margin-top: 18px; }
-  .field-head {
-    display: flex; align-items: baseline; justify-content: space-between;
-    margin-bottom: 10px;
-  }
-  .field-head label { font-size: .78rem; font-weight: 600; color: var(--muted); }
+  .field-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+  .field-head label { font-size: .78rem; font-weight: 600; color: var(--text-2); }
   .field-head output { font-family: var(--mono); font-size: .82rem; font-weight: 600; }
+
   input[type="range"] {
     -webkit-appearance: none; appearance: none;
     width: 100%; height: 5px; border-radius: 999px;
-    background: linear-gradient(90deg, var(--accent) var(--fill, 50%), rgba(255,255,255,.09) var(--fill, 50%));
+    background: linear-gradient(90deg, var(--accent) var(--fill, 50%), rgba(255,255,255,.08) var(--fill, 50%));
     outline: none;
   }
   input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
     background: #fff; border: 4px solid var(--accent);
-    box-shadow: 0 2px 10px rgba(0,0,0,.5); cursor: grab;
+    box-shadow: 0 2px 10px rgba(0,0,0,.55); cursor: grab;
   }
   input[type="range"]::-moz-range-thumb {
     width: 12px; height: 12px; border-radius: 50%;
     background: #fff; border: 4px solid var(--accent);
-    box-shadow: 0 2px 10px rgba(0,0,0,.5); cursor: grab;
+    box-shadow: 0 2px 10px rgba(0,0,0,.55); cursor: grab;
   }
   input[type="range"]:disabled { opacity: .4; }
 
-  /* ---------- color ---------- */
-  .color-row { display: flex; align-items: center; gap: 12px; }
+  /* ---------------------------------------------------------------- color */
+  .color-row { display: flex; align-items: center; gap: 14px; }
   .color-well {
-    position: relative; width: 46px; height: 46px; border-radius: 13px; flex: none;
-    border: 1px solid var(--line-strong); overflow: hidden;
-    box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 35%, transparent);
+    position: relative; width: 48px; height: 48px; flex: none; border-radius: 14px;
+    overflow: hidden; border: 1px solid var(--line-2);
+    box-shadow: 0 0 26px color-mix(in srgb, var(--accent) 34%, transparent);
   }
   .color-well input[type="color"] {
     position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px);
-    border: none; background: none; cursor: pointer; padding: 0;
+    border: 0; padding: 0; background: none; cursor: pointer;
   }
-  .color-hex { display: grid; gap: 2px; }
-  .color-hex .k { font-size: .68rem; text-transform: uppercase; letter-spacing: .9px; color: var(--faint); }
-  .color-hex .v { font-family: var(--mono); font-size: .92rem; font-weight: 600; letter-spacing: .3px; }
+  .color-info { display: grid; gap: 2px; }
+  .color-info .k { font-size: .66rem; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: var(--text-3); }
+  .color-info .v { font-family: var(--mono); font-size: .94rem; font-weight: 600; letter-spacing: .3px; }
+
   .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 14px; }
   .swatch {
-    aspect-ratio: 1; border-radius: 10px; border: 1px solid rgba(255,255,255,.12);
-    padding: 0; position: relative;
+    aspect-ratio: 1; border-radius: 10px; padding: 0;
+    border: 1px solid rgba(255,255,255,.14);
     transition: transform .12s ease, box-shadow .12s ease;
   }
   .swatch:hover { transform: translateY(-2px); }
-  .swatch.sel { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+  .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
 
-  /* ---------- modes ---------- */
+  /* ---------------------------------------------------------------- modes */
   .mode-group + .mode-group { margin-top: 18px; }
   .mode-group h3 {
-    font-size: .68rem; font-weight: 700; letter-spacing: 1.1px;
-    text-transform: uppercase; color: var(--faint); margin-bottom: 10px;
+    font-size: .66rem; font-weight: 700; letter-spacing: 1.1px;
+    text-transform: uppercase; color: var(--text-3); margin-bottom: 10px;
   }
-  .mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; }
+  .mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(106px, 1fr)); gap: 8px; }
   .mode {
-    border: 1px solid var(--line); background: var(--surface-2);
-    border-radius: 11px; padding: 11px 6px;
-    font-size: .8rem; font-weight: 550; text-align: center;
-    color: var(--muted);
-    transition: all .15s ease;
+    padding: 10px 6px; border-radius: 11px;
+    font-size: .79rem; font-weight: 550; text-align: center;
+    color: var(--text-2);
+    background: var(--surface-2); border: 1px solid var(--line);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: color .14s ease, border-color .14s ease, background .14s ease;
   }
-  .mode:hover:not(:disabled) { color: var(--text); border-color: var(--line-strong); }
+  .mode:hover:not(:disabled) { color: var(--text); border-color: var(--line-2); }
   .mode[aria-pressed="true"] {
     color: var(--text);
-    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-    background: var(--accent-soft);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 58%, transparent);
+    background: color-mix(in srgb, var(--accent) 13%, var(--surface-2));
   }
   .mode:disabled { opacity: .38; cursor: not-allowed; }
 
-  /* ---------- status + log ---------- */
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  @media (max-width: 520px) { .stats { grid-template-columns: repeat(2, 1fr); } }
-  .stat { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; min-width: 0; }
-  .stat .k { font-size: .64rem; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: var(--faint); }
-  .stat .v { font-family: var(--mono); font-size: .86rem; font-weight: 600; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* ---------------------------------------------------------------- status + log */
+  .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+
   .log {
-    font-family: var(--mono); font-size: .72rem; line-height: 1.6;
-    background: #0b0d12; border: 1px solid var(--line); border-radius: 12px;
-    padding: 12px 14px; max-height: 132px; overflow-y: auto;
+    font-family: var(--mono); font-size: .72rem; line-height: 1.65;
+    background: #0a0c11; border: 1px solid var(--line); border-radius: var(--r-sm);
+    padding: 11px 13px; max-height: 140px; overflow-y: auto;
     scrollbar-width: thin;
   }
+  .log:empty::before { content: "No activity yet."; color: var(--text-3); }
   .log-entry { display: flex; gap: 8px; }
-  .log-entry .t { color: var(--faint); flex: none; }
+  .log-entry .t { color: var(--text-3); flex: none; }
   .log-entry.info .m { color: #93c5fd; }
   .log-entry.tx .m { color: #c4b5fd; }
   .log-entry.rx .m { color: var(--ok); }
   .log-entry.err .m { color: var(--danger); }
-  .log:empty::before { content: "No activity yet."; color: var(--faint); }
 
   .notice {
-    padding: 16px 18px; border-radius: var(--radius-sm);
+    padding: 16px 18px; border-radius: var(--r-md);
     background: color-mix(in srgb, var(--danger) 10%, var(--surface));
     border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
-    color: #ffc9cf; font-size: .84rem; line-height: 1.55;
+    color: #ffc9cf; font-size: .85rem; line-height: 1.55;
   }
   .hidden { display: none !important; }
 
-  @media (max-width: 520px) {
-    body { padding: 18px 14px 40px; }
-    .card { padding: 16px; }
-    .topbar { align-items: flex-start; }
-    .topbar-right { width: 100%; }
-    .topbar-right .btn { flex: 1; }
+  @media (max-width: 560px) {
+    .topbar-actions { width: 100%; }
+    .topbar-actions .btn { flex: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
@@ -273,12 +282,17 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">
-        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 19V9.5L8.5 4 12 10l3.5-6L20 9.5V19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent)"/>
+        </svg>
       </div>
-      <h1>LED Controller <small>ESP32-C3 · WS2812B · 38 LEDs · BLE</small></h1>
+      <div>
+        <h1>c3cat LED Controller</h1>
+        <p>ESP32-C3 · 38 WS2812B · 19 per ear · BLE</p>
+      </div>
     </div>
-    <div class="topbar-right">
-      <span class="pill" id="pill"><span class="led"></span><span id="pillText">Disconnected</span></span>
+    <div class="topbar-actions">
+      <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Disconnected</span></span>
       <button class="btn primary" id="connectBtn">Connect</button>
     </div>
   </header>
@@ -289,23 +303,31 @@
   </div>
 
   <main class="app" id="main">
-    <!-- Live strip preview -->
-    <section class="card preview-card">
-      <div class="card-title">Strip preview <span id="previewTag">Simulated</span></div>
-      <div class="preview-wrap">
-        <canvas id="strip" aria-label="Simulated LED strip preview"></canvas>
+    <!-- Preview -->
+    <section class="card hero">
+      <div class="hero-top">
+        <div>
+          <h2>Cat ear preview</h2>
+          <p id="heroNow">Static</p>
+        </div>
+        <span class="tag" id="previewTag">Simulated</span>
       </div>
-      <div class="preview-meta">
-        <div class="now">Now playing: <b id="nowMode">Static</b></div>
-        <div class="hint">Brightness <b id="nowBrightness">50</b> · Speed <b id="nowSpeed">50</b> · <b id="nowState">On</b></div>
+      <div class="stage">
+        <svg id="ears" viewBox="0 0 640 236" role="img" aria-label="Simulated LED cat ears"></svg>
+      </div>
+      <div class="hero-foot">
+        <div class="metric"><div class="k">Mode</div><div class="v" id="statMode">Static</div></div>
+        <div class="metric"><div class="k">State</div><div class="v" id="statState">On</div></div>
+        <div class="metric"><div class="k">Brightness</div><div class="v" id="statBrightness">50</div></div>
+        <div class="metric"><div class="k">Speed</div><div class="v" id="statSpeed">50</div></div>
       </div>
     </section>
 
     <div class="grid">
-      <!-- Left column: controls -->
+      <!-- Left column -->
       <div class="col">
         <section class="card">
-          <div class="card-title">Power</div>
+          <div class="card-head"><span class="card-title">Power</span></div>
           <div class="power-row">
             <button class="btn power on" id="onBtn" disabled>On</button>
             <button class="btn power off" id="offBtn" disabled>Off</button>
@@ -327,12 +349,12 @@
         </section>
 
         <section class="card">
-          <div class="card-title">Color</div>
+          <div class="card-head"><span class="card-title">Color</span></div>
           <div class="color-row">
             <div class="color-well">
               <input type="color" id="colorPicker" value="#ff2d55" aria-label="Pick a color" disabled />
             </div>
-            <div class="color-hex">
+            <div class="color-info">
               <span class="k">Selected</span>
               <span class="v" id="colorHex">#FF2D55</span>
             </div>
@@ -341,29 +363,26 @@
         </section>
       </div>
 
-      <!-- Right column: modes + status/log -->
+      <!-- Right column -->
       <div class="col">
         <section class="card">
-          <div class="card-title">Animation modes <span id="modeCount"></span></div>
+          <div class="card-head">
+            <span class="card-title">Animation modes</span>
+            <span class="card-meta" id="modeCount"></span>
+          </div>
           <div id="modes"></div>
         </section>
 
         <section class="card">
-          <div class="card-title">Device status</div>
-          <div class="stats">
-            <div class="stat"><div class="k">Mode</div><div class="v" id="statMode">—</div></div>
-            <div class="stat"><div class="k">State</div><div class="v" id="statState">—</div></div>
-            <div class="stat"><div class="k">Brightness</div><div class="v" id="statBrightness">—</div></div>
-            <div class="stat"><div class="k">Speed</div><div class="v" id="statSpeed">—</div></div>
-          </div>
-          <div style="display:flex; gap:10px; margin-top:16px;">
-            <button class="btn ghost" id="statusBtn" disabled style="flex:1">Refresh status</button>
-            <button class="btn ghost" id="clearBtn" disabled style="flex:1">Clear strip</button>
+          <div class="card-head"><span class="card-title">Device</span></div>
+          <div class="actions-row" style="margin-top:0">
+            <button class="btn subtle" id="statusBtn" disabled>Refresh status</button>
+            <button class="btn subtle" id="clearBtn" disabled>Clear strip</button>
           </div>
         </section>
 
         <section class="card">
-          <div class="card-title">Log</div>
+          <div class="card-head"><span class="card-title">Log</span></div>
           <div class="log" id="log" aria-live="polite"></div>
         </section>
       </div>
@@ -374,11 +393,14 @@
 <script>
 'use strict';
 
-/* ------------------------------------------------------------------ config */
-const SERVICE_UUID = '12345678-1234-1234-1234-123456789abc';
-const CHAR_UUID    = '87654321-4321-4321-4321-cba987654321';
-const DEVICE_NAME  = 'ESP32-LED-Controller';
-const LED_COUNT    = 38;
+/* ======================================================================== config */
+const BLE = {
+  SERVICE: '12345678-1234-1234-1234-123456789abc',
+  CHAR: '87654321-4321-4321-4321-cba987654321',
+  NAME: 'ESP32-LED-Controller',
+};
+const LED_COUNT = 38;
+const LEDS_PER_EAR = 19;
 
 const MODE_GROUPS = [
   {
@@ -405,9 +427,7 @@ const MODE_GROUPS = [
   },
   {
     title: 'Cat ears',
-    modes: [
-      [24, 'Ears Alternate'], [25, 'Ears Pulse'],
-    ],
+    modes: [[24, 'Ears Alternate'], [25, 'Ears Pulse']],
   },
 ];
 const MODE_NAMES = Object.fromEntries(MODE_GROUPS.flatMap(g => g.modes));
@@ -422,7 +442,7 @@ const PARTY_COLORS = [
   [0, 255, 255], [0, 0, 255], [160, 32, 240], [255, 105, 180],
 ];
 
-/* ------------------------------------------------------------------ helpers */
+/* ======================================================================== utils */
 const $ = id => document.getElementById(id);
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -446,17 +466,12 @@ function hash(a, b = 0) {
   return x - Math.floor(x);
 }
 
-function mix(a, b, t) {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-}
-
 function scale(c, f) { return [c[0] * f, c[1] * f, c[2] * f]; }
 
 function partyColor(seed) {
   return PARTY_COLORS[Math.floor(hash(seed, 7.3) * PARTY_COLORS.length) % PARTY_COLORS.length];
 }
 
-/* Heat palette: black -> red -> orange -> yellow -> white */
 function heatColor(v) {
   v = clamp01(v);
   if (v < 0.33) return [v * 3 * 255, 0, 0];
@@ -466,56 +481,125 @@ function heatColor(v) {
   return [255, 255, t * 255];
 }
 
-/* ------------------------------------------------------------------ preview
- * A lightweight browser-side simulation of the firmware effects. It is only
- * a visual aid; the real strip is driven by the ESP32.
+/* ======================================================================== preview
+ * SVG cat-ear preview. Two upward-pointing ears. Each ear carries a 19-LED
+ * strip that runs straight across the ear from one side to the other
+ * (inner side -> outer side), matching the firmware layout: left ear = 0..18,
+ * right ear = 19..37. The LEDs are NOT arranged along the ear tip or center.
  */
 const Preview = {
-  canvas: null, ctx: null, w: 0, h: 0, dpr: 1,
-  raf: null, last: 0, t: 0,
+  svg: null, leds: [], positions: [],
+  raf: null, last: 0, t: 0, connected: false,
   state: { mode: 0, brightness: 50, speed: 50, color: [255, 45, 85], running: true },
 
+  /* Ear outline control points (SVG viewBox 640 x 236). Ears point up and
+   * slightly outward, like a headband pair of cat ears. `row` is the height
+   * fraction (0 = base, 1 = tip) where the LED strip crosses the ear. */
+  EARS: [
+    { inner: [304, 196], tip: [226, 22], outer: [104, 196], row: 0.34 },   // left
+    { inner: [336, 196], tip: [414, 22], outer: [536, 196], row: 0.34 },   // right
+  ],
+
   init() {
-    this.canvas = $('strip');
-    this.ctx = this.canvas.getContext('2d');
-    if (window.ResizeObserver) {
-      new ResizeObserver(() => this.resize()).observe(this.canvas.parentElement);
-    } else {
-      window.addEventListener('resize', () => this.resize());
-    }
-    this.resize();
+    this.svg = $('ears');
+    this.build();
     this.last = performance.now();
     this.loop = this.loop.bind(this);
     this.raf = requestAnimationFrame(this.loop);
   },
 
-  resize() {
-    // Measure the padded content box of the wrapper so the canvas can never
-    // grow the grid column it lives in (prevents a ResizeObserver feedback loop).
-    const wrap = this.canvas.parentElement;
-    const style = getComputedStyle(wrap);
-    const inner = wrap.clientWidth -
-      parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(160, Math.floor(inner));
-    const h = 132;
-    if (w === this.w && h === this.h && dpr === this.dpr) return;
-    this.dpr = dpr;
-    this.w = w;
-    this.h = h;
-    this.canvas.width = Math.round(w * dpr);
-    this.canvas.height = Math.round(h * dpr);
-    this.canvas.style.width = w + 'px';
-    this.canvas.style.height = h + 'px';
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  /* The strip runs straight across the ear from one side to the other.
+   * Sample n points evenly along that horizontal row (inner -> outer). */
+  sampleEar(ear, n) {
+    const t = ear.row ?? 0.34;
+    const ix = ear.inner[0] + (ear.tip[0] - ear.inner[0]) * t;
+    const ox = ear.outer[0] + (ear.tip[0] - ear.outer[0]) * t;
+    const y = ear.inner[1] + (ear.tip[1] - ear.inner[1]) * t;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const f = i / (n - 1);
+      out.push({ x: ix + (ox - ix) * f, y });
+    }
+    return out;
+  },
+
+  build() {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = this.svg;
+    svg.innerHTML = '';
+
+    // Glow filter
+    const defs = document.createElementNS(NS, 'defs');
+    defs.innerHTML = `
+      <filter id="glow" x="-120%" y="-120%" width="340%" height="340%">
+        <feGaussianBlur stdDeviation="4.5" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>`;
+    svg.appendChild(defs);
+
+    // Headband arc behind the ears
+    const band = document.createElementNS(NS, 'path');
+    band.setAttribute('class', 'headband');
+    band.setAttribute('d', 'M 96 202 Q 320 252 544 202');
+    svg.appendChild(band);
+
+    // Ear silhouettes
+    for (const ear of this.EARS) {
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('class', 'ear-body');
+      path.setAttribute('d',
+        `M ${ear.inner[0]} ${ear.inner[1]} ` +
+        `L ${ear.tip[0]} ${ear.tip[1]} ` +
+        `L ${ear.outer[0]} ${ear.outer[1]} ` +
+        `Q ${(ear.inner[0] + ear.outer[0]) / 2} ${ear.inner[1] + 18} ` +
+        `${ear.inner[0]} ${ear.inner[1]} Z`);
+      svg.appendChild(path);
+    }
+
+    // LEDs
+    const ledsGroup = document.createElementNS(NS, 'g');
+    ledsGroup.setAttribute('filter', 'url(#glow)');
+    svg.appendChild(ledsGroup);
+
+    this.positions = [];
+    this.leds = [];
+    for (const ear of this.EARS) {
+      const pts = this.sampleEar(ear, LEDS_PER_EAR);
+
+      // Faint strip backing behind the LED row.
+      const strip = document.createElementNS(NS, 'line');
+      strip.setAttribute('class', 'led-strip');
+      strip.setAttribute('x1', pts[0].x.toFixed(1));
+      strip.setAttribute('y1', pts[0].y.toFixed(1));
+      strip.setAttribute('x2', pts[pts.length - 1].x.toFixed(1));
+      strip.setAttribute('y2', pts[pts.length - 1].y.toFixed(1));
+      svg.insertBefore(strip, ledsGroup);
+
+      for (const p of pts) {
+        const c = document.createElementNS(NS, 'circle');
+        c.setAttribute('class', 'led');
+        c.setAttribute('cx', p.x.toFixed(1));
+        c.setAttribute('cy', p.y.toFixed(1));
+        c.setAttribute('r', '5.2');
+        c.setAttribute('fill', '#1b2030');
+        ledsGroup.appendChild(c);
+        this.positions.push(p);
+        this.leds.push(c);
+      }
+    }
   },
 
   loop(now) {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
-    const speed = 0.35 + (this.state.speed / 100) * 2.6;
-    this.t += dt * speed;
-    this.draw();
+    if (!document.hidden) {
+      const speed = 0.35 + (this.state.speed / 100) * 2.6;
+      this.t += dt * speed;
+      this.render();
+    }
     this.raf = requestAnimationFrame(this.loop);
   },
 
@@ -524,135 +608,93 @@ const Preview = {
     const st = this.state;
     const c = st.color;
     const n = LED_COUNT;
-    const mode = st.mode;
-    const rnd = (k) => hash(i * 1.37 + k, Math.floor(t * 10) * 0.71 + k);
+    const rnd = k => hash(i * 1.37 + k, Math.floor(t * 10) * 0.71 + k);
 
-    switch (mode) {
-      case 0: // Static
-        return c;
-
-      case 1: // Rainbow
-        return hsvToRgb((i / n) * 360 + t * 40, 1, 1);
-
-      case 2: { // Fade
-        const f = 0.5 + 0.5 * Math.sin(t * 2.2);
-        return scale(c, f);
-      }
-
-      case 3: { // Chase
+    switch (st.mode) {
+      case 0: return c;
+      case 1: return hsvToRgb((i / n) * 360 + t * 40, 1, 1);
+      case 2: return scale(c, 0.5 + 0.5 * Math.sin(t * 2.2));
+      case 3: {
         const head = Math.floor(t * 9) % n;
         for (let d = 0; d < 3; d++) {
           if ((head + n - d) % n === i) return scale(c, 1 - d * 0.28);
         }
         return [0, 0, 0];
       }
-
-      case 4: { // Strobe
-        return Math.floor(t * 7) % 2 === 0 ? c : [0, 0, 0];
-      }
-
-      case 5: { // Theater
-        return i % 3 === Math.floor(t * 5) % 3 ? c : [0, 0, 0];
-      }
-
-      case 6: { // Fire
-        const flick = rnd(1);
+      case 4: return Math.floor(t * 7) % 2 === 0 ? c : [0, 0, 0];
+      case 5: return i % 3 === Math.floor(t * 5) % 3 ? c : [0, 0, 0];
+      case 6: {
         const base = (1 - i / n) * (0.45 + 0.55 * Math.abs(Math.sin(t * 5 + i * 0.8)));
-        return heatColor(clamp01(base * (0.55 + 0.8 * flick)));
+        return heatColor(clamp01(base * (0.55 + 0.8 * rnd(1))));
       }
-
-      case 7: { // Wave
-        const h = ((i / n) * 360 + t * 55);
+      case 7: {
+        const h = (i / n) * 360 + t * 55;
         const b = 0.45 + 0.55 * Math.sin(i * 0.55 - t * 4);
         return scale(hsvToRgb(h, 1, 1), clamp01(b));
       }
-
-      case 8: { // Sparkle
+      case 8: {
         const bucket = Math.floor(t * 9);
         const r = hash(i * 2.1, bucket);
         if (r < 0.10) return partyColor(i + bucket * 13);
         if (r < 0.22) return scale(partyColor(i), 0.25);
         return [0, 0, 0];
       }
-
-      case 9: { // Comet
+      case 9: {
         const head = Math.floor(t * 11) % (n + 4);
         const d = (head - i + n + 4) % (n + 4);
-        if (d < 4) {
-          const col = hsvToRgb((t * 45) % 360, 1, 1);
-          return scale(col, 1 - d * 0.24);
-        }
+        if (d < 4) return scale(hsvToRgb((t * 45) % 360, 1, 1), 1 - d * 0.24);
         return [0, 0, 0];
       }
-
-      case 10: { // Breathe
-        const f = 0.5 + 0.5 * Math.sin(t * 1.6);
-        return scale(c, f);
-      }
-
-      case 11: { // Twinkle
+      case 10: return scale(c, 0.5 + 0.5 * Math.sin(t * 1.6));
+      case 11: {
         const bucket = Math.floor(t * 6);
         const r = hash(i * 3.3, bucket);
         if (r < 0.12) return partyColor(i + bucket);
         if (r < 0.3) return scale(c, 0.12);
         return [0, 0, 0];
       }
-
-      case 12: { // Police
+      case 12: {
         const red = Math.floor(t * 3) % 2 === 0;
-        const half = Math.floor(n / 2);
+        const half = n / 2;
         if (red && i < half) return [255, 20, 20];
         if (!red && i >= half) return [30, 60, 255];
         return [0, 0, 0];
       }
-
-      case 13: // Gradient
-        return hsvToRgb((i / n) * 360 + t * 32, 1, 1);
-
-      case 14: { // Party strobe
+      case 13: return hsvToRgb((i / n) * 360 + t * 32, 1, 1);
+      case 14: {
         const frame = Math.floor(t * 8);
         return frame % 2 === 0 ? partyColor(frame * 5.1) : [0, 0, 0];
       }
-
-      case 15: { // Disco
+      case 15: {
         const frame = Math.floor(t * 6);
         const seg = Math.floor(i / 4);
-        const on = (seg + frame) % 2 === 0;
-        return on ? partyColor(seg * 3.7 + frame) : [0, 0, 0];
+        return (seg + frame) % 2 === 0 ? partyColor(seg * 3.7 + frame) : [0, 0, 0];
       }
-
-      case 16: { // Rave
+      case 16: {
         const frame = Math.floor(t * 11);
         return hash(i * 1.9, frame) < 0.75 ? partyColor(i + frame * 2.3) : [0, 0, 0];
       }
-
-      case 17: { // Party chase
+      case 17: {
         const cols = [[255, 0, 0], [0, 255, 0], [0, 80, 255], [255, 220, 0]];
         const pos = Math.floor(t * 9);
         const spacing = Math.floor(n / 4);
         for (let k = 0; k < 4; k++) {
           const start = (pos + k * spacing) % n;
-          for (let d = 0; d < 3; d++) {
-            if ((start + d) % n === i) return cols[k];
-          }
+          for (let d = 0; d < 3; d++) if ((start + d) % n === i) return cols[k];
         }
         return [0, 0, 0];
       }
-
-      case 18: { // Rainbow chase
+      case 18: {
         const pos = Math.floor(t * 10);
         const spacing = Math.floor(n / 6);
         for (let k = 0; k < 6; k++) {
           const start = (pos + k * spacing) % n;
-          const col = hsvToRgb(((t * 30 + k * 60) % 360), 1, 1);
-          for (let d = 0; d < 4; d++) {
-            if ((start + d) % n === i) return scale(col, 1 - d * 0.22);
-          }
+          const col = hsvToRgb((t * 30 + k * 60) % 360, 1, 1);
+          for (let d = 0; d < 4; d++) if ((start + d) % n === i) return scale(col, 1 - d * 0.22);
         }
         return [0, 0, 0];
       }
-
-      case 19: { // Gradient twinkle
+      case 19: {
         const bg = scale(hsvToRgb((i / n) * 360 + t * 30, 1, 1), 0.3);
         const bucket = Math.floor(t * 7);
         const r = hash(i * 4.1, bucket);
@@ -660,48 +702,41 @@ const Preview = {
         if (r < 0.18) return hsvToRgb(hash(i, bucket) * 360, 1, 1);
         return bg;
       }
-
-      case 20: { // Color wipe
+      case 20: {
         const head = Math.floor(t * 10) % (n + 1);
         if (i === head) return [255, 255, 255];
         if (i < head) return scale(c, i > head - 4 ? 0.9 : 0.55);
         return [0, 0, 0];
       }
-
-      case 21: { // Ocean
+      case 21: {
         const a = 0.5 + 0.5 * Math.sin(t * 1.6 + i * 0.42);
         const b = 0.5 + 0.5 * Math.sin(t * 2.4 - i * 0.31 + 1.7);
         const v = (a + b) / 2;
         return hsvToRgb(150 - v * 60, 0.82, 0.15 + v * 0.85);
       }
-
-      case 22: { // Plasma
+      case 22: {
         const v1 = 0.5 + 0.5 * Math.sin(t * 1.8 + i * 0.75);
         const v2 = 0.5 + 0.5 * Math.sin(t * 3.1 - i * 0.42 + 2.1);
         const v3 = 0.5 + 0.5 * Math.sin(i * 0.25 + t * 0.9);
         const v = (v1 + v2 + v3) / 3;
         return hsvToRgb((v * 360 + t * 35) % 360, 0.9, 0.2 + v * 0.8);
       }
-
-      case 23: { // Fireworks
+      case 23: {
         const ev = Math.floor(t * 1.4);
         const age = (t * 1.4) % 1;
         const center = hash(ev * 3.1, 9.2) * n;
         const radius = age * n * 0.55;
         const col = partyColor(ev * 5.7);
-        const dist = Math.abs(i - center);
-        const band = Math.abs(dist - radius);
+        const band = Math.abs(Math.abs(i - center) - radius);
         if (band < 1.3) return scale(col, 1 - age * 0.85);
         if (band < 2.4) return scale(col, (1 - age) * 0.35);
         return [0, 0, 0];
       }
-
-      case 24: { // Ears alternate
+      case 24: {
         const left = Math.floor(t * 2.4) % 2 === 0;
         return (i < n / 2) === left ? c : hsvToRgb((t * 40 + 180) % 360, 1, 1);
       }
-
-      case 25: { // Ears pulse
+      case 25: {
         const p = i % (n / 2);
         const phase = t * 2.2 + (i >= n / 2 ? 0.9 : 0);
         const wave = 0.5 + 0.5 * Math.sin(phase + p * 0.42);
@@ -711,91 +746,23 @@ const Preview = {
     return c;
   },
 
-  // Cat-ear geometry: each ear is a triangle with its 19 LEDs running from
-  // the base (index 0 of the ear) to the tip (index 18). Left ear = 0..18,
-  // right ear = 19..37, matching the firmware layout in config.h.
-  earPositions() {
-    const w = this.w, h = this.h;
-    const perEar = LED_COUNT / 2;
-    const baseY = h - 14;
-    const earH = h - 26;
-    const baseHalf = Math.min(w * 0.20, 92);
-    const cx = w / 2;
-    const out = [];
-    for (let ear = 0; ear < 2; ear++) {
-      const sign = ear === 0 ? -1 : 1;
-      const apexX = cx + sign * (baseHalf * 0.72);
-      const apexY = baseY - earH;
-      const inX = cx + sign * 12;
-      const outX = cx + sign * (baseHalf + 18);
-      for (let p = 0; p < perEar; p++) {
-        const f = p / (perEar - 1);
-        // Base runs from inner edge to outer edge, then converges to the tip.
-        const bx = inX + (outX - inX) * Math.min(1, f * 2);
-        const by = baseY;
-        const tx = apexX, ty = apexY;
-        const t = Math.max(0, (f - 0.5) * 2);
-        out.push({
-          x: bx + (tx - bx) * t,
-          y: by + (ty - by) * t,
-        });
-      }
-    }
-    return out;
-  },
-
-  draw() {
-    const ctx = this.ctx;
-    if (!ctx) return;
-    const w = this.w, h = this.h;
-    ctx.clearRect(0, 0, w, h);
-
-    const pos = this.earPositions();
-    const r = Math.max(3.5, Math.min(6, w * 0.009));
+  render() {
     const brightness = this.state.brightness / 255;
     const dim = this.state.running ? 1 : 0.06;
     const globalDim = this.connected ? 1 : 0.55;
-
-    // Faint outline of the ears for context.
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-    ctx.lineWidth = 1.5;
-    for (let ear = 0; ear < 2; ear++) {
-      const pts = pos.slice(ear * (LED_COUNT / 2), (ear + 1) * (LED_COUNT / 2));
-      ctx.beginPath();
-      pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-      ctx.stroke();
-    }
+    const f = brightness * dim * globalDim;
 
     for (let i = 0; i < LED_COUNT; i++) {
-      let [rr, gg, bb] = this.pixel(i, this.t);
-      const f = brightness * dim * globalDim;
-      rr = Math.round(clamp01(rr / 255 * f) * 255);
-      gg = Math.round(clamp01(gg / 255 * f) * 255);
-      bb = Math.round(clamp01(bb / 255 * f) * 255);
-      const { x, y } = pos[i];
-      const lum = (rr * 0.3 + gg * 0.59 + bb * 0.11) / 255;
-
-      ctx.save();
-      if (lum > 0.02) {
-        ctx.shadowColor = `rgb(${rr},${gg},${bb})`;
-        ctx.shadowBlur = 8 + lum * 14;
-      }
-      ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // subtle glass highlight
-      ctx.fillStyle = 'rgba(255,255,255,0.16)';
-      ctx.beginPath();
-      ctx.arc(x - r * 0.25, y - r * 0.3, r * 0.32, 0, Math.PI * 2);
-      ctx.fill();
+      const [r0, g0, b0] = this.pixel(i, this.t);
+      const r = Math.round(clamp01(r0 / 255 * f) * 255);
+      const g = Math.round(clamp01(g0 / 255 * f) * 255);
+      const b = Math.round(clamp01(b0 / 255 * f) * 255);
+      this.leds[i].setAttribute('fill', `rgb(${r},${g},${b})`);
     }
   },
 };
 
-/* ------------------------------------------------------------------ controller */
+/* ======================================================================== controller */
 class LedController {
   constructor() {
     this.device = null;
@@ -806,13 +773,18 @@ class LedController {
       mode: 0, brightness: 50, speed: 50,
       color: [255, 45, 85], running: true,
     };
+    this.colorTimer = null;
+    this.brightTimer = null;
+    this.speedTimer = null;
+
     this.buildUi();
     this.bind();
-    this.syncPreview();
+    this.setColorUi('#ff2d55');
+    this.syncUi();
     this.log('Ready. Click Connect to pair with the ESP32.', 'info');
   }
 
-  /* ---------------- build ---------------- */
+  /* -------------------------------------------------------------- build */
   buildUi() {
     const swatches = $('swatches');
     for (const hex of PALETTE) {
@@ -823,6 +795,7 @@ class LedController {
       b.dataset.color = hex;
       b.title = hex;
       b.setAttribute('aria-label', `Set color ${hex}`);
+      b.setAttribute('aria-pressed', 'false');
       swatches.appendChild(b);
     }
 
@@ -851,7 +824,6 @@ class LedController {
       modesEl.appendChild(wrap);
     }
     $('modeCount').textContent = `${total} modes`;
-    this.updateModeButtons();
   }
 
   bind() {
@@ -865,63 +837,61 @@ class LedController {
 
     $('swatches').addEventListener('click', e => {
       const el = e.target.closest('.swatch');
-      if (el) this.applyColor(el.dataset.color);
+      if (!el) return;
+      this.setColorUi(el.dataset.color);
+      this.sendColor();
     });
+
     $('colorPicker').addEventListener('input', e => {
       this.setColorUi(e.target.value);
       clearTimeout(this.colorTimer);
-      const [r, g, b] = this.state.color;
-      this.colorTimer = setTimeout(() => this.send(`COLOR:${r},${g},${b}`), 80);
+      this.colorTimer = setTimeout(() => this.sendColor(), 80);
     });
 
-    let brightTimer = null;
     $('brightness').addEventListener('input', e => {
       const v = Number(e.target.value);
       this.state.brightness = v;
       $('brightnessOut').textContent = v;
-      this.paintRange($('brightness'));
-      this.syncPreview();
-      clearTimeout(brightTimer);
-      brightTimer = setTimeout(() => this.send(`BRIGHTNESS:${v}`), 70);
+      this.paintRange(e.target);
+      this.syncUi();
+      clearTimeout(this.brightTimer);
+      this.brightTimer = setTimeout(() => this.send(`BRIGHTNESS:${v}`), 70);
     });
 
-    let speedTimer = null;
     $('speed').addEventListener('input', e => {
       const v = Number(e.target.value);
       this.state.speed = v;
       $('speedOut').textContent = v;
-      this.paintRange($('speed'));
-      this.syncPreview();
-      clearTimeout(speedTimer);
-      speedTimer = setTimeout(() => this.send(`SPEED:${v}`), 70);
+      this.paintRange(e.target);
+      this.syncUi();
+      clearTimeout(this.speedTimer);
+      this.speedTimer = setTimeout(() => this.send(`SPEED:${v}`), 70);
     });
 
     $('modes').addEventListener('click', e => {
       const el = e.target.closest('.mode');
       if (!el || el.disabled) return;
-      const mode = Number(el.dataset.mode);
-      this.state.mode = mode;
-      this.updateModeButtons();
-      this.syncPreview();
-      this.send(`MODE:${mode}`);
+      this.state.mode = Number(el.dataset.mode);
+      this.syncUi();
+      this.send(`MODE:${el.dataset.mode}`);
     });
   }
 
-  /* ---------------- connection ---------------- */
+  /* -------------------------------------------------------------- BLE */
   async connect() {
     if (!('bluetooth' in navigator)) return;
     try {
       this.log('Requesting Bluetooth device…', 'info');
       this.device = await navigator.bluetooth.requestDevice({
-        filters: [{ name: DEVICE_NAME }],
-        optionalServices: [SERVICE_UUID],
+        filters: [{ name: BLE.NAME }],
+        optionalServices: [BLE.SERVICE],
       });
       this.device.addEventListener('gattserverdisconnected', () => this.onDisconnected());
 
       this.log(`Connecting to ${this.device.name}…`, 'info');
       const server = await this.device.gatt.connect();
-      const service = await server.getPrimaryService(SERVICE_UUID);
-      this.characteristic = await service.getCharacteristic(CHAR_UUID);
+      const service = await server.getPrimaryService(BLE.SERVICE);
+      this.characteristic = await service.getCharacteristic(BLE.CHAR);
 
       this.characteristic.addEventListener('characteristicvaluechanged', e => {
         const text = new TextDecoder().decode(e.target.value);
@@ -960,6 +930,7 @@ class LedController {
     $('connectBtn').textContent = on ? 'Disconnect' : 'Connect';
     $('connectBtn').classList.toggle('primary', !on);
     $('previewTag').textContent = on ? 'Live' : 'Simulated';
+    $('previewTag').classList.toggle('live', on);
 
     const ids = ['onBtn', 'offBtn', 'clearBtn', 'statusBtn', 'colorPicker', 'brightness', 'speed'];
     for (const id of ids) $(id).disabled = !on;
@@ -967,13 +938,12 @@ class LedController {
     Preview.connected = on;
   }
 
-  /* ---------------- commands ---------------- */
+  /* -------------------------------------------------------------- commands */
   send(command) {
     if (!this.connected || !this.characteristic) {
       this.log('Not connected.', 'err');
       return Promise.resolve();
     }
-    // Serialize writes so rapid slider input never overlaps.
     this.writeQueue = this.writeQueue.then(async () => {
       try {
         await this.characteristic.writeValue(new TextEncoder().encode(command));
@@ -985,34 +955,13 @@ class LedController {
     return this.writeQueue;
   }
 
-  applyColor(hex) {
-    this.setColorUi(hex);
+  sendColor() {
     const [r, g, b] = this.state.color;
     this.send(`COLOR:${r},${g},${b}`);
   }
 
-  // Update all color-related UI without sending a BLE command.
-  setColorUi(hex) {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    this.state.color = [r, g, b];
-    $('colorPicker').value = hex;
-    $('colorHex').textContent = hex.toUpperCase();
-    document.documentElement.style.setProperty('--accent', hex);
-    // Readable text on the accent-colored primary button.
-    const lum = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
-    document.documentElement.style.setProperty('--on-accent', lum > 0.62 ? '#0a0c10' : '#ffffff');
-
-    document.querySelectorAll('.swatch').forEach(el => {
-      el.classList.toggle('sel', el.dataset.color.toLowerCase() === hex.toLowerCase());
-    });
-    this.syncPreview();
-  }
-
-  /* ---------------- status ---------------- */
+  /* -------------------------------------------------------------- status */
   parseStatus(text) {
-    // Format: MODE:1,BRIGHTNESS:100,SPEED:50,STATE:ON,COLOR:255,0,0
     const fields = {};
     let key = null;
     for (const part of text.split(',')) {
@@ -1034,32 +983,52 @@ class LedController {
       if (parts.length === 3 && parts.every(Number.isFinite)) this.state.color = parts;
     }
 
-    $('brightness').value = this.state.brightness;
-    $('brightnessOut').textContent = this.state.brightness;
-    $('speed').value = this.state.speed;
-    $('speedOut').textContent = this.state.speed;
-    this.paintRange($('brightness'));
-    this.paintRange($('speed'));
-
     const [r, g, b] = this.state.color;
-    const hex = '#' + [r, g, b].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+    const hex = '#' + [r, g, b]
+      .map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+    this.setColorUi(hex, true);
+    this.syncUi();
+  }
+
+  /* -------------------------------------------------------------- UI sync */
+  setColorUi(hex, fromDevice = false) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    this.state.color = [r, g, b];
     $('colorPicker').value = hex;
     $('colorHex').textContent = hex.toUpperCase();
     document.documentElement.style.setProperty('--accent', hex);
     const lum = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
     document.documentElement.style.setProperty('--on-accent', lum > 0.62 ? '#0a0c10' : '#ffffff');
     document.querySelectorAll('.swatch').forEach(el => {
-      el.classList.toggle('sel', el.dataset.color.toLowerCase() === hex.toLowerCase());
+      el.setAttribute('aria-pressed', String(el.dataset.color.toLowerCase() === hex.toLowerCase()));
     });
-
-    this.updateModeButtons();
-    this.syncPreview();
+    this.syncUi();
   }
 
-  updateModeButtons() {
+  syncUi() {
+    const st = this.state;
+    const modeName = MODE_NAMES[st.mode] ?? `Mode ${st.mode}`;
+
+    $('brightness').value = st.brightness;
+    $('brightnessOut').textContent = st.brightness;
+    $('speed').value = st.speed;
+    $('speedOut').textContent = st.speed;
+    this.paintRange($('brightness'));
+    this.paintRange($('speed'));
+
+    $('heroNow').textContent = modeName;
+    $('statMode').textContent = modeName;
+    $('statState').textContent = st.running ? 'On' : 'Off';
+    $('statBrightness').textContent = st.brightness;
+    $('statSpeed').textContent = st.speed;
+
     document.querySelectorAll('.mode').forEach(el => {
-      el.setAttribute('aria-pressed', String(Number(el.dataset.mode) === this.state.mode));
+      el.setAttribute('aria-pressed', String(Number(el.dataset.mode) === st.mode));
     });
+
+    Preview.state = { ...st };
   }
 
   paintRange(input) {
@@ -1068,23 +1037,7 @@ class LedController {
     input.style.setProperty('--fill', `${pct}%`);
   }
 
-  syncPreview() {
-    Preview.state = { ...this.state };
-    $('nowMode').textContent = MODE_NAMES[this.state.mode] ?? `Mode ${this.state.mode}`;
-    $('nowBrightness').textContent = this.state.brightness;
-    $('nowSpeed').textContent = this.state.speed;
-    $('nowState').textContent = this.state.running ? 'On' : 'Off';
-    $('statMode').textContent = MODE_NAMES[this.state.mode] ?? `Mode ${this.state.mode}`;
-    $('statState').textContent = this.state.running ? 'On' : 'Off';
-    $('statBrightness').textContent = this.state.brightness;
-    $('statSpeed').textContent = this.state.speed;
-    $('brightness').value = this.state.brightness;
-    $('speed').value = this.state.speed;
-    this.paintRange($('brightness'));
-    this.paintRange($('speed'));
-  }
-
-  /* ---------------- log ---------------- */
+  /* -------------------------------------------------------------- log */
   log(message, kind = 'info') {
     const row = document.createElement('div');
     row.className = `log-entry ${kind}`;
@@ -1105,12 +1058,10 @@ class LedController {
   }
 }
 
-/* ------------------------------------------------------------------ boot */
+/* ======================================================================== boot */
 if ('bluetooth' in navigator) {
   Preview.init();
-  const app = new LedController();
-  // Reflect initial accent color without sending a command.
-  app.setColorUi('#ff2d55');
+  new LedController();
 } else {
   $('unsupported').classList.remove('hidden');
   $('main').classList.add('hidden');
