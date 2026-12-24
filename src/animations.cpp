@@ -570,12 +570,14 @@ void AnimationEngine::animEarsGradient() {
 }
 
 void AnimationEngine::animEarsWipe() {
-  // Symmetric colour wipe from the middle outwards; a new rainbow colour is
-  // picked each time the wipe completes.
+  // Symmetric wipe from the middle outwards. The strip never blanks: LEDs
+  // the wipe has not reached yet keep the previous colour, so each new
+  // colour paints over the last one instead of cutting to black.
   const uint8_t step = pos_;
-  const CRGB c = wheel(hue_);
+  const CRGB next = wheel(hue_);
+  const CRGB prev = wheel(static_cast<uint8_t>(hue_ - 43));
   for (uint8_t i = 0; i < NUM_LEDS; ++i) {
-    leds_[i] = earDistFromCentre(i) <= step ? c : CRGB::Black;
+    leds_[i] = earDistFromCentre(i) <= step ? next : prev;
   }
   if (step >= EAR_LED_COUNT - 1) {
     pos_ = 0;
