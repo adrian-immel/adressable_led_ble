@@ -468,7 +468,12 @@ const MODE_GROUPS = [
   },
   {
     title: 'Cat ears',
-    modes: [[24, 'Ears Alternate'], [25, 'Ears Pulse']],
+    modes: [
+      [24, 'Ears Alternate'], [25, 'Ears Pulse'],
+      [26, 'Ears Rainbow'], [27, 'Ears Gradient'],
+      [28, 'Ears Wipe'], [29, 'Ears Chase'],
+      [30, 'Ears Breathe'], [31, 'Ears Sparkle'],
+    ],
   },
 ];
 const MODE_NAMES = Object.fromEntries(MODE_GROUPS.flatMap(g => g.modes));

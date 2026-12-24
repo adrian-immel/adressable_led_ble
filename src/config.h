@@ -116,7 +116,13 @@ enum AnimationMode : uint8_t {
   // Cat-ear specific
   MODE_EARS_ALTERNATE = 24,
   MODE_EARS_PULSE = 25,
-  MODE_COUNT = 26
+  MODE_EARS_RAINBOW = 26,
+  MODE_EARS_GRADIENT = 27,
+  MODE_EARS_WIPE = 28,
+  MODE_EARS_CHASE = 29,
+  MODE_EARS_BREATHE = 30,
+  MODE_EARS_SPARKLE = 31,
+  MODE_COUNT = 32
 };
 
 // ---------------------------------------------------------------------------

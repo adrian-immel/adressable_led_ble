@@ -102,6 +102,12 @@ class AnimationEngine {
   void animFireworks();
   void animEarsAlternate();
   void animEarsPulse();
+  void animEarsRainbow();
+  void animEarsGradient();
+  void animEarsWipe();
+  void animEarsChase();
+  void animEarsBreathe();
+  void animEarsSparkle();
 
   // --- helpers ----------------------------------------------------------
   static CRGB wheel(uint8_t pos);

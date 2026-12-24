@@ -152,6 +152,12 @@ void AnimationEngine::step() {
       &AnimationEngine::animFireworks,
       &AnimationEngine::animEarsAlternate,
       &AnimationEngine::animEarsPulse,
+      &AnimationEngine::animEarsRainbow,
+      &AnimationEngine::animEarsGradient,
+      &AnimationEngine::animEarsWipe,
+      &AnimationEngine::animEarsChase,
+      &AnimationEngine::animEarsBreathe,
+      &AnimationEngine::animEarsSparkle,
   };
 
   if (params_.mode < MODE_COUNT) {
@@ -489,6 +495,23 @@ void AnimationEngine::animFireworks() {
 // ---------------------------------------------------------------------------
 // Cat-ear specific effects
 // ---------------------------------------------------------------------------
+namespace {
+// Distance of a LED from the centre of the strip: 0 = LED nearest the middle
+// (LED 18 / 19), EAR_LED_COUNT-1 = outer base of the ear (LED 0 / 37).
+inline uint8_t earDistFromCentre(uint8_t led) {
+  const uint8_t pos = posInEarHalf(led);
+  return earHalfOf(led) == 0
+             ? static_cast<uint8_t>(EAR_LED_COUNT - 1 - pos)
+             : pos;
+}
+
+// Normalised distance from the centre (0..255).
+inline uint8_t earDistNorm(uint8_t led) {
+  return static_cast<uint8_t>((earDistFromCentre(led) * 255) /
+                              (EAR_LED_COUNT - 1));
+}
+}  // namespace
+
 void AnimationEngine::animEarsAlternate() {
   // Smoothly cross-fade between the left and right ear halves (no harsh
   // per-frame strobe/flash). The strip is split in the middle: LEDs 0..18
@@ -515,14 +538,94 @@ void AnimationEngine::animEarsPulse() {
   // from the middle of the strip so both ears pulse in mirror image.
   phase_ += 8;
   for (uint8_t i = 0; i < NUM_LEDS; ++i) {
-    const uint8_t pos = posInEarHalf(i);
-    const uint8_t distFromCentre = earHalfOf(i) == 0
-        ? static_cast<uint8_t>((EAR_LED_COUNT - 1) - pos)
-        : pos;
-    const uint8_t dist = static_cast<uint8_t>((distFromCentre * 255) / (EAR_LED_COUNT - 1));
-    const uint8_t wave = sin8(static_cast<uint8_t>(phase_ - dist));
+    const uint8_t wave = sin8(static_cast<uint8_t>(phase_ - earDistNorm(i)));
     leds_[i] = params_.color;
     leds_[i].nscale8(28 + scale8(wave, 227));
+  }
+}
+
+void AnimationEngine::animEarsRainbow() {
+  // Full rainbow across each ear, mirrored around the centre of the strip.
+  // Left ear runs hue -> hue+255 from centre to outer tip; the right ear
+  // shows the complementary half of the wheel so the two ears contrast.
+  hue_ += 3;
+  for (uint8_t i = 0; i < NUM_LEDS; ++i) {
+    const uint8_t d = earDistNorm(i);
+    const uint8_t h = earHalfOf(i) == 0
+                          ? static_cast<uint8_t>(hue_ + d)
+                          : static_cast<uint8_t>(hue_ + 128 - d);
+    leds_[i] = wheel(h);
+  }
+}
+
+void AnimationEngine::animEarsGradient() {
+  // Mirrored two-colour gradient: params_.color in the middle of the strip
+  // blending to a drifting complementary colour at the outer ear tips.
+  hue_ += 2;
+  const CRGB inner = params_.color;
+  const CRGB outer = wheel(static_cast<uint8_t>(hue_ + 96));
+  for (uint8_t i = 0; i < NUM_LEDS; ++i) {
+    leds_[i] = blend(inner, outer, earDistNorm(i));
+  }
+}
+
+void AnimationEngine::animEarsWipe() {
+  // Symmetric colour wipe from the middle outwards; a new rainbow colour is
+  // picked each time the wipe completes.
+  const uint8_t step = pos_;
+  const CRGB c = wheel(hue_);
+  for (uint8_t i = 0; i < NUM_LEDS; ++i) {
+    leds_[i] = earDistFromCentre(i) <= step ? c : CRGB::Black;
+  }
+  if (step >= EAR_LED_COUNT - 1) {
+    pos_ = 0;
+    hue_ += 43;
+  } else {
+    ++pos_;
+  }
+}
+
+void AnimationEngine::animEarsChase() {
+  // Two mirrored comets running from the centre of the strip to the outer
+  // ear tips, cycling through the wheel; the trail fades behind them.
+  fadeToBlackBy(leds_, NUM_LEDS, 70);
+  const uint8_t d = pos_;
+  if (d < EAR_LED_COUNT) {
+    const CRGB c = wheel(static_cast<uint8_t>(hue_ + d * 9));
+    for (uint8_t i = 0; i < NUM_LEDS; ++i) {
+      if (earDistFromCentre(i) == d) leds_[i] = c;
+    }
+  }
+  pos_ = (pos_ + 1) % (EAR_LED_COUNT + 3);
+  hue_ += 4;
+}
+
+void AnimationEngine::animEarsBreathe() {
+  // Both ears breathe as a mirrored gradient between two complementary
+  // colours whose hue drifts over time.
+  phase_ += 4;
+  if (phase_ < 4) hue_ += 2;
+  const CRGB a = wheel(hue_);
+  const CRGB b = wheel(static_cast<uint8_t>(hue_ + 128));
+  const uint8_t breath = 40 + scale8(sin8(phase_), 215);
+  for (uint8_t i = 0; i < NUM_LEDS; ++i) {
+    CRGB c = blend(a, b, earDistNorm(i));
+    c.nscale8(breath);
+    leds_[i] = c;
+  }
+}
+
+void AnimationEngine::animEarsSparkle() {
+  // Random multicolour sparkles mirrored on both ear halves.
+  fadeToBlackBy(leds_, NUM_LEDS, 40);
+  for (uint8_t s = 0; s < 3; ++s) {
+    if (random8() < 90) {
+      const uint8_t d = random8(EAR_LED_COUNT);
+      const CRGB c = randomPartyColor();
+      for (uint8_t i = 0; i < NUM_LEDS; ++i) {
+        if (earDistFromCentre(i) == d) leds_[i] = c;
+      }
+    }
   }
 }
 
