@@ -137,16 +137,18 @@
 
   .stage {
     position: relative; border-radius: var(--r-md); overflow: hidden;
-    background: radial-gradient(120% 140% at 50% 0%, #12141c 0%, #07080c 70%);
+    background:
+      radial-gradient(90% 120% at 50% 0%, #151a26 0%, #0a0d14 55%, #07080c 100%);
     border: 1px solid var(--line);
-    padding: clamp(10px, 2vw, 20px) clamp(8px, 2vw, 20px) clamp(6px, 1.5vw, 12px);
+    padding: clamp(6px, 1.2vw, 12px) clamp(8px, 1.6vw, 16px);
   }
-  .stage svg { display: block; width: 100%; height: auto; max-height: 300px; overflow: visible; }
-  .ear-body { fill: rgba(255, 255, 255, 0.028); stroke: rgba(255, 255, 255, 0.10); stroke-width: 1.5; stroke-linejoin: round; }
-  .headband { fill: none; stroke: rgba(255, 255, 255, 0.07); stroke-width: 6; stroke-linecap: round; }
-  .led-strip { stroke: rgba(255, 255, 255, 0.06); stroke-width: 9; stroke-linecap: round; }
-  .led { transition: fill .08s linear; }
-  .led-index { font-family: var(--mono); font-size: 9px; fill: rgba(255,255,255,.22); text-anchor: middle; }
+  .stage svg { display: block; width: 100%; height: auto; max-height: 240px; margin: 0 auto; overflow: visible; }
+  .headband { fill: none; stroke: rgba(255, 255, 255, 0.09); stroke-width: 7; stroke-linecap: round; }
+  .ear-outer { fill: url(#earFill); stroke: rgba(255, 255, 255, 0.14); stroke-width: 1.5; stroke-linejoin: round; }
+  .ear-inner { fill: rgba(255, 255, 255, 0.025); stroke: rgba(255, 255, 255, 0.05); stroke-width: 1; }
+  .led-strip { stroke: rgba(255, 255, 255, 0.045); stroke-width: 9; stroke-linecap: round; }
+  .led { transition: fill .07s linear; }
+  .led-end { font-family: var(--mono); font-size: 9px; fill: rgba(255,255,255,.28); }
 
   .hero-foot {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -313,7 +315,7 @@
         <span class="tag" id="previewTag">Simulated</span>
       </div>
       <div class="stage">
-        <svg id="ears" viewBox="0 0 640 236" role="img" aria-label="Simulated LED cat ears"></svg>
+        <svg id="ears" viewBox="0 0 640 220" role="img" aria-label="Simulated LED cat ears"></svg>
       </div>
       <div class="hero-foot">
         <div class="metric"><div class="k">Mode</div><div class="v" id="statMode">Static</div></div>
@@ -492,12 +494,12 @@ const Preview = {
   raf: null, last: 0, t: 0, connected: false,
   state: { mode: 0, brightness: 50, speed: 50, color: [255, 45, 85], running: true },
 
-  /* Ear outline control points (SVG viewBox 640 x 236). Ears point up and
-   * slightly outward, like a headband pair of cat ears. `row` is the height
-   * fraction (0 = base, 1 = tip) where the LED strip crosses the ear. */
+  /* Ear geometry (SVG viewBox 640 x 220). Ears point up and slightly
+   * outward, like a headband pair of cat ears. `row` is the height fraction
+   * (0 = base, 1 = tip) where the LED strip crosses the ear. */
   EARS: [
-    { inner: [304, 196], tip: [226, 22], outer: [104, 196], row: 0.34 },   // left
-    { inner: [336, 196], tip: [414, 22], outer: [536, 196], row: 0.34 },   // right
+    { inner: [302, 196], tip: [220, 16], outer: [88, 196], row: 0.24 },    // left
+    { inner: [338, 196], tip: [420, 16], outer: [552, 196], row: 0.24 },   // right
   ],
 
   init() {
@@ -528,35 +530,61 @@ const Preview = {
     const svg = this.svg;
     svg.innerHTML = '';
 
-    // Glow filter
+    // Defs: glow filter + ear gradient
     const defs = document.createElementNS(NS, 'defs');
     defs.innerHTML = `
       <filter id="glow" x="-120%" y="-120%" width="340%" height="340%">
-        <feGaussianBlur stdDeviation="4.5" result="blur"/>
+        <feGaussianBlur stdDeviation="2.4" result="blur"/>
         <feMerge>
+          <feMergeNode in="blur"/>
           <feMergeNode in="blur"/>
           <feMergeNode in="SourceGraphic"/>
         </feMerge>
-      </filter>`;
+      </filter>
+      <linearGradient id="earFill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.085"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.015"/>
+      </linearGradient>`;
     svg.appendChild(defs);
 
     // Headband arc behind the ears
     const band = document.createElementNS(NS, 'path');
     band.setAttribute('class', 'headband');
-    band.setAttribute('d', 'M 96 202 Q 320 252 544 202');
+    band.setAttribute('d', 'M 88 198 Q 320 232 552 198');
     svg.appendChild(band);
 
-    // Ear silhouettes
+    // Ear silhouettes (soft rounded tip, gently curved base)
+    const unit = (a, b) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy) || 1;
+      return [dx / len, dy / len];
+    };
     for (const ear of this.EARS) {
-      const path = document.createElementNS(NS, 'path');
-      path.setAttribute('class', 'ear-body');
-      path.setAttribute('d',
-        `M ${ear.inner[0]} ${ear.inner[1]} ` +
-        `L ${ear.tip[0]} ${ear.tip[1]} ` +
-        `L ${ear.outer[0]} ${ear.outer[1]} ` +
-        `Q ${(ear.inner[0] + ear.outer[0]) / 2} ${ear.inner[1] + 18} ` +
-        `${ear.inner[0]} ${ear.inner[1]} Z`);
-      svg.appendChild(path);
+      const [ix, iy] = ear.inner, [tx, ty] = ear.tip, [ox, oy] = ear.outer;
+      const r = 11;
+      const u1 = unit(ear.inner, ear.tip);
+      const u2 = unit(ear.outer, ear.tip);
+      const p1 = [tx - u1[0] * r, ty - u1[1] * r];
+      const p2 = [tx - u2[0] * r, ty - u2[1] * r];
+      const outerPath = document.createElementNS(NS, 'path');
+      outerPath.setAttribute('class', 'ear-outer');
+      outerPath.setAttribute('d',
+        `M ${ix} ${iy} ` +
+        `L ${p1[0].toFixed(1)} ${p1[1].toFixed(1)} ` +
+        `Q ${tx} ${ty} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)} ` +
+        `L ${ox} ${oy} ` +
+        `Q ${((ix + ox) / 2).toFixed(1)} ${iy + 20} ${ix} ${iy} Z`);
+      svg.appendChild(outerPath);
+
+      const innerPath = document.createElementNS(NS, 'path');
+      innerPath.setAttribute('class', 'ear-inner');
+      const cx = (ix + ox + tx) / 3;
+      const cy = (iy + oy + ty) / 3;
+      const shrink = (p, f) => [cx + (p[0] - cx) * f, cy + (p[1] - cy) * f];
+      const a = shrink([ix, iy], 0.62), b = shrink([tx, ty], 0.62), c = shrink([ox, oy], 0.62);
+      innerPath.setAttribute('d',
+        `M ${a[0]} ${a[1]} Q ${b[0]} ${b[1]} ${c[0]} ${c[1]} Q ${cx} ${Math.max(a[1], c[1]) + 8} ${a[0]} ${a[1]} Z`);
+      svg.appendChild(innerPath);
     }
 
     // LEDs
@@ -583,12 +611,30 @@ const Preview = {
         c.setAttribute('class', 'led');
         c.setAttribute('cx', p.x.toFixed(1));
         c.setAttribute('cy', p.y.toFixed(1));
-        c.setAttribute('r', '5.2');
+        c.setAttribute('r', '4.1');
         c.setAttribute('fill', '#1b2030');
         ledsGroup.appendChild(c);
         this.positions.push(p);
         this.leds.push(c);
       }
+
+      // Small index markers at both ends of the strip.
+      const first = pts[0], last = pts[pts.length - 1];
+      const l1 = document.createElementNS(NS, 'text');
+      l1.setAttribute('class', 'led-end');
+      l1.setAttribute('x', (first.x + (first.x < last.x ? -8 : 8)).toFixed(1));
+      l1.setAttribute('y', (first.y + 3).toFixed(1));
+      l1.setAttribute('text-anchor', first.x < last.x ? 'end' : 'start');
+      l1.textContent = '0';
+      svg.appendChild(l1);
+
+      const l2 = document.createElementNS(NS, 'text');
+      l2.setAttribute('class', 'led-end');
+      l2.setAttribute('x', (last.x + (last.x < first.x ? -8 : 8)).toFixed(1));
+      l2.setAttribute('y', (last.y + 3).toFixed(1));
+      l2.setAttribute('text-anchor', last.x < first.x ? 'end' : 'start');
+      l2.textContent = '18';
+      svg.appendChild(l2);
     }
   },
 
@@ -747,10 +793,11 @@ const Preview = {
   },
 
   render() {
-    const brightness = this.state.brightness / 255;
+    // Slightly exaggerated, perceptual mapping so the preview stays readable
+    // at low brightness (a real strip at 50/255 is quite dim).
+    const b = this.state.brightness / 255;
     const dim = this.state.running ? 1 : 0.06;
-    const globalDim = this.connected ? 1 : 0.55;
-    const f = brightness * dim * globalDim;
+    const f = (b <= 0 ? 0 : 0.35 + 0.65 * Math.pow(b, 0.8)) * dim;
 
     for (let i = 0; i < LED_COUNT; i++) {
       const [r0, g0, b0] = this.pixel(i, this.t);
